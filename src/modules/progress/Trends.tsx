@@ -16,14 +16,14 @@ export function Trends({ runs }: { runs: StoredRun[] }) {
   const v = now.map((b) => (b.metres >= 500 ? (b.seconds / b.metres) * 1000 : null)), known = v.filter((p): p is number => p !== null), lo = Math.min(...known), hi = Math.max(...known), pad = Math.max(8, (hi - lo) * 0.15);
   const X = (i: number) => ((i + 0.5) / now.length) * 100, Y = (p: number) => ((p - lo + pad) / (hi - lo + 2 * pad)) * 100, dots = v.flatMap((p, i) => (p === null ? [] : [[X(i), Y(p)]]));
   return (
-    <section className="trends">
+    <section className="card trends">
       <Segmented label={x.range} value={range} options={(['7d', '30d', '3m', '12m'] as Range[]).map((r) => [r, x.ranges[r]])} onChange={(r) => { setRange(r); setAt(null); }} />
       <p className="sum"><span><b>{km(sum.metres, 1)}</b>{unit}</span><span><b>{sum.runs}</b>{t.progress.count(sum.runs)}</span><span><b>{clock(sum.seconds)}</b>{t.progress.time}</span></p>
       {before.runs > 0 && <p className="soft">{x.than(far(before.metres, 1), x.ranges[range])}</p>}
       {!sum.runs ? <p className="soft">{x.noRun}</p> : <>
         <h2>{x.distance}</h2>
         <p className="read" aria-live="polite">{pick ? <><b>{far(pick.metres, 1)}</b> · {label(pick, range, true)}{v[at!] ? ` · ${pace(v[at!]!)} /${unit}` : ''}</> : x.hint}</p>
-        <div className="columns" onPointerMove={(e) => { if (!e.buttons && e.pointerType === 'mouse') return; const q = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(now.length - 1, Math.floor(((e.clientX - q.left) / q.width) * now.length)))); }} style={{ gridTemplateColumns: `repeat(${now.length},1fr)` }}>{now.map((b, i) => <button key={b.from} aria-label={`${label(b, range, true)} : ${far(b.metres, 1)}`} aria-pressed={at === i} onClick={() => setAt(i)}><i style={{ height: b.metres ? `${Math.max(4, (b.metres / top) * 100)}%` : undefined }} className={b.metres ? 'on' : ''} /><small>{i % every === 0 ? label(b, range) : ''}</small></button>)}</div>
+        <div className="columns" key={range} onPointerMove={(e) => { if (!e.buttons && e.pointerType === 'mouse') return; const q = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(now.length - 1, Math.floor(((e.clientX - q.left) / q.width) * now.length)))); }} style={{ gridTemplateColumns: `repeat(${now.length},1fr)` }}>{now.map((b, i) => <button key={b.from} aria-label={`${label(b, range, true)} : ${far(b.metres, 1)}`} aria-pressed={at === i} onClick={() => setAt(i)}><i style={{ height: b.metres ? `${Math.max(4, (b.metres / top) * 100)}%` : undefined }} className={b.metres ? 'on' : ''} /><small>{i % every === 0 ? label(b, range) : ''}</small></button>)}</div>
         <h2>{x.evolution} /{unit}</h2>
         {known.length < 2 ? <p className="soft">{x.noPace}</p> : <><div className="evo"><small>{pace(lo)}</small><small>{hi - lo >= 1 ? pace(hi) : ''}</small><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={`M${dots.map((d) => d.map((n) => n.toFixed(2)).join(' ')).join('L')}`} vectorEffect="non-scaling-stroke" /></svg>{dots.map(([a, b]) => <i key={a} style={{ left: `${a}%`, top: `${b}%` }} />)}</div><p className="soft">{x.paceNote}</p></>}
       </>}
@@ -42,7 +42,7 @@ export function MyTarget({ runs }: { runs: StoredRun[] }) {
   return (
     <section>
       <h2>{x.title}</h2>
-      <button className="target" onClick={() => setEdit(true)}>{goal ? <><span className="row"><b>{x[goal.kind]} · {farLabel(goal.metres)}</b><small className={pct >= 100 ? 'good' : ''}>{pct >= 100 ? x.done : goal.kind === 'far' ? x.best(far(best, 1)) : far(month, 1)}</small></span><span className="bar"><i style={{ width: `${pct}%` }} /></span></> : <span className="cta-text">{x.set}</span>}</button>
+      <button className="card target" onClick={() => setEdit(true)}>{goal ? <><span className="row"><b>{x[goal.kind]} · {farLabel(goal.metres)}</b><small className={pct >= 100 ? 'good' : ''}>{pct >= 100 ? x.done : goal.kind === 'far' ? x.best(far(best, 1)) : far(month, 1)}</small></span><span className="bar"><i style={{ width: `${pct}%` }} /></span></> : <span className="cta-text">{x.set}</span>}</button>
       {edit && <Edit goal={goal} u={u} onSave={save} onClose={() => setEdit(false)} />}
     </section>
   );
@@ -59,10 +59,10 @@ export function Badges({ runs }: { runs: StoredRun[] }) {
   return (
     <>
       <h2>{x.challenges}</h2>
-      <ul className="tasks">{month.map((c) => <li key={c.id}><span className="row"><span>{x.tasks[c.id]}</span><small className={c.have >= c.need ? 'good' : ''}>{c.have >= c.need ? x.done : have(c)}</small></span><span className="bar"><i style={{ width: `${(c.have / c.need) * 100}%` }} /></span></li>)}</ul>
+      <ul className="card tasks">{month.map((c) => <li key={c.id}><span className="row"><span>{x.tasks[c.id]}</span><small className={c.have >= c.need ? 'good' : ''}>{c.have >= c.need ? x.done : have(c)}</small></span><span className="bar"><i style={{ width: `${(c.have / c.need) * 100}%` }} /></span></li>)}</ul>
       <p className="soft">{x.note}</p>
       <h2>{x.title}</h2>
-      <ul className="badges">{all.map((b) => <li key={b.id} className={b.at ? 'won' : ''}><i><Icon name={b.at ? 'star' : 'lock'} size={20} /></i><span>{x.names[b.id]}<small>{b.at ? x.got(day(b.at)) : have(b)}</small></span></li>)}</ul>
+      <ul className="card badges">{all.map((b) => <li key={b.id} className={b.at ? 'won' : ''}><i><Icon name={b.at ? 'star' : 'lock'} size={20} /></i><span>{x.names[b.id]}<small>{b.at ? x.got(day(b.at)) : have(b)}</small></span></li>)}</ul>
     </>
   );
 }

@@ -1,0 +1,2 @@
+/** The running lap of the brand, for waits and empty screens. Decorative: no route is shown. */
+export const Lap = ({ pct }: { pct?: number }) => <svg className="lap" viewBox="0 0 180 120" aria-hidden>{[0, 1, 2].map((i) => <rect key={i} className={i === 1 ? 'arc' : ''} x={8 + i * 11} y={8 + i * 11} width={164 - i * 22} height={104 - i * 22} rx={52 - i * 11} pathLength="100" strokeDasharray={i === 1 ? `${pct ?? 36} 100` : undefined} />)}<rect x="19" y="19" width="142" height="82" rx="41" className="run-dot" pathLength="100" /></svg>;

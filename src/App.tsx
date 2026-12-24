@@ -6,6 +6,7 @@ import { generate, prepare } from './lib/generate';
 import { lastFix, useGps, type Fix } from './lib/gps';
 import { far } from './lib/format';
 import { t, unit } from './i18n';
+import { isIos, standalone } from './lib/platform';
 import { decode } from './lib/share';
 import type { Line } from './lib/signature';
 import { Tracker, type SavedRun, type Snapshot } from './lib/tracker';
@@ -132,7 +133,8 @@ export function App() {
   const current = plan?.sessions.find((x) => x.id === look), done = recap && plan?.sessions.find((x) => x.run === recap.run.id);
   return (
     <>
-      {(view === 'home' || (view === 'result' && !set) || (view === 'recap' && !recap) || (view === 'run' && !run)) && <Home gps={gps} km={km} setKm={setKm} goal={goal} onGoal={() => setAskGoal(true)} runs={outings} routes={saved} session={nextOf(plan, iso(Date.now()))} onSession={(x) => setLook(x.id)} onGenerate={start} onLaunch={(r) => launch(r)} onOpenRun={(r) => { setRecap({ run: r, fresh: false }); go('recap'); }} onProfile={() => go('profile')} />}
+      {isIos && standalone && <div className="status" />}
+      {(view === 'home' || (view === 'result' && !set) || (view === 'recap' && !recap) || (view === 'run' && !run)) && <Home gps={gps} km={km} setKm={setKm} pace={pace} goal={goal} onGoal={() => setAskGoal(true)} runs={outings} routes={saved} session={nextOf(plan, iso(Date.now()))} onSession={(x) => setLook(x.id)} onGenerate={start} onLaunch={(r) => launch(r)} onOpenRun={(r) => { setRecap({ run: r, fresh: false }); go('recap'); }} onProfile={() => go('profile')} />}
       {view === 'profile' && <Profile pace={pace} setPace={setPace} onChange={repaint} onBack={() => history.back()} />}
       {view === 'progress' && <Outings runs={outings} goal={goal} onGoal={() => setAskGoal(true)} onHome={() => go('home', true)} onRun={(r) => launch(r)}
         onOpen={(r) => { setRecap({ run: r, fresh: false }); go('recap'); }}
@@ -149,11 +151,11 @@ export function App() {
       {view === 'run' && run && <Run route={run.route} resume={run.resume} session={plan?.sessions.find((x) => x.id === run.session)} onEnd={endRun} />}
       {view === 'recap' && recap && <Recap run={recap.run} runs={outings} session={done || undefined} onFeel={(feel) => plan && done && setPlan(change(plan, done.id, { feel }))} fresh={recap.fresh} toast={say2} onBack={() => history.back()} onAgain={() => launch(recap.run.route)} />}
 
-      {main && <nav className="tabbar">{([['home', 'home', t.tabs.home], ['library', 'list', t.tabs.routes], ['coach', 'chat', t.tabs.coach], ['progress', 'digits', t.tabs.progress]] as const).map(([v, icon, label]) => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => view !== v && go(v, true)}><Icon name={icon} />{label}</button>)}</nav>}
+      {main && <nav className="tabbar">{([['home', 'home', t.tabs.home], ['library', 'list', t.tabs.routes], ['coach', 'chat', t.tabs.coach], ['progress', 'digits', t.tabs.progress]] as const).map(([v, icon, label]) => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => view !== v && go(v, true)}><i><Icon name={icon} /></i>{label}</button>)}</nav>}
 
       {current && plan && <SessionSheet key={current.id} s={current} plan={plan} setPlan={setPlan} runs={outings} pace={pace} onClose={() => setLook(null)} onOpenRun={(r) => { setLook(null); setRecap({ run: r, fresh: false }); go('recap'); }} onGo={(m) => { setLook(null); start(undefined, Math.min(m, 30000), current.id); }} />}
       {askGoal && <GoalSheet goal={goal} setGoal={setGoal} onClose={() => setAskGoal(false)} />}
-      {busy && <Busy state={busy} onCancel={() => abort.current?.abort()} />}
+      {busy && <Busy state={busy} at={gps.fix ?? lastFix()} onCancel={() => abort.current?.abort()} />}
       {error && (
         <Sheet title={t.errors[error][0]} onClose={() => setError(null)}>
           <p>{t.errors[error][1]}</p>

@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { Figure } from '../../design/Figure';
 import { Icon } from '../../design/icons';
 import { Logo } from '../../design/Logo';
 import { Sheet } from '../../design/Sheet';
 import { locale, t, unit } from '../../i18n';
 import type { SavedRoute, StoredRun } from '../../lib/db';
-import { clock, day, duration, far, farLabel, km as show, kmLabel, metres, paceOf, parseKm, unitMetres } from '../../lib/format';
+import { clock, day, duration, far, farLabel, km as show, kmLabel, metres, pace as showPace, paceOf, parseKm, unitMetres } from '../../lib/format';
 import { dist } from '../../lib/geo';
 import { lastFix, type Fix, type useGps } from '../../lib/gps';
 import { isIos, standalone } from '../../lib/platform';
@@ -12,19 +13,21 @@ import { WeekBars } from '../../design/WeekBars';
 import { daysOf, firstDay, weekOf } from '../../lib/stats';
 import { iso, total, type Session } from '../../lib/coach';
 import { shortDay } from '../coach/SessionSheet';
+import { MiniMap } from '../routes/MiniMap';
 import { Around, Thumb } from '../routes/RouteMap';
 
 const PRESETS = { km: [2, 3, 5, 7, 10, 15], mi: [1, 2, 3, 4, 6, 10] };
+export const trackOf = (r: StoredRun) => r.track.flatMap((x) => x.pts.map((p): [number, number] => [p[0], p[1]]));
 const LIMITS = { km: [1, 30], mi: [1, 18] };
 
 interface Props {
   gps: ReturnType<typeof useGps>;
-  km: number; setKm: (v: number) => void;
+  km: number; setKm: (v: number) => void; pace: number;
   goal: number; onGoal: () => void;
   runs: StoredRun[]; routes: SavedRoute[]; session?: Session; onSession: (s: Session) => void;
   onGenerate: (from?: Fix) => void; onLaunch: (r: SavedRoute) => void; onOpenRun: (r: StoredRun) => void; onProfile: () => void;
 }
-export function Home({ gps, km, setKm, goal, onGoal, runs, routes, session, onSession, onGenerate, onLaunch, onOpenRun, onProfile }: Props) {
+export function Home({ gps, km, setKm, pace, goal, onGoal, runs, routes, session, onSession, onGenerate, onLaunch, onOpenRun, onProfile }: Props) {
   const [sheet, setSheet] = useState<'distance' | 'start' | null>(null);
   const [hint, setHint] = useState(isIos && !standalone && !localStorage.getItem('runloop.hint'));
   const k = unitMetres() / 1000, presets = PRESETS[unit], chosen = presets.find((p) => Math.abs(p * k - km) < 0.01);
@@ -32,29 +35,29 @@ export function Home({ gps, km, setKm, goal, onGoal, runs, routes, session, onSe
   const near = routes.filter((r) => !fix || dist(r.line[0][0], r.line[0][1], fix.lat, fix.lon) < 1500)
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.at - a.at).slice(0, 4);
 
-  const here = fix ? { lat: fix.lat, lon: fix.lon } : null, latest = near[0] ? [...near].sort((a, b) => b.at - a.at)[0].line : undefined;
+  const here = fix ? { lat: fix.lat, lon: fix.lon } : null, hour = new Date().getHours(), latest = near[0] ? [...near].sort((a, b) => b.at - a.at)[0].line : undefined;
   return (
     <main className="screen home">
       {here && <Around key={latest ? 'line' : 'map'} at={here} line={latest} />}
       <header><Logo /><button className="round" onClick={onProfile} aria-label={t.home.profile}><Icon name="user" /></button></header>
       <GpsLine gps={gps} onUseLast={onGenerate} />
-      <h1>{t.home.title}</h1>
-      <section className="maker">
+      <section className="maker card">
+        <div className="ask"><div><small>{t.home.greet[hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : 2]}</small><h1>{t.home.title}</h1></div></div>
         <h2 className="sr">{t.home.distance}</h2>
+        <p className="aimed"><b className="big"><Figure key={km}>{kmLabel(km * 1000)}</Figure><span>{unit}</span></b><small>{t.home.about(duration(km * pace))}<i>{t.result.at(`${showPace(pace)} /${unit}`)}</i></small></p>
         <div className="chips" role="radiogroup" aria-label={t.home.distance}>
-          {presets.map((p) => <button key={p} role="radio" aria-checked={p === chosen} aria-label={`${p} ${unit}`} onClick={() => setKm(p * k)}>{p}{p === chosen && <i>{unit}</i>}</button>)}
-          <button role="radio" aria-checked={!chosen} aria-label={chosen ? t.home.other : `${t.home.other}, ${farLabel(km * 1000)}`} className="other" onClick={() => setSheet('distance')}>{chosen ? <small>{t.home.more}</small> : <>{kmLabel(km * 1000)}<i>{unit}</i></>}</button>
+          {presets.map((p) => <button key={p} role="radio" aria-checked={p === chosen} aria-label={`${p} ${unit}`} onClick={() => setKm(p * k)}>{p}</button>)}
+          <button role="radio" aria-checked={!chosen} aria-label={chosen ? t.home.other : `${t.home.other}, ${farLabel(km * 1000)}`} className="other" onClick={() => setSheet('distance')}>{chosen ? t.home.more : kmLabel(km * 1000)}</button>
         </div>
         <button className="primary" onClick={() => onGenerate()}>{t.home.generate}</button>
-        <button className="quiet" onClick={() => setSheet('start')}>{t.home.start}</button>
+        <button className="quiet" onClick={() => setSheet('start')}><Icon name="play" size={18} />{t.home.start}</button>
       </section>
-      {session && <button className="last today" onClick={() => onSession(session)}><span><small>{t.coach.name} · {session.date === iso(Date.now()) ? t.coach.plan.today : shortDay(session.date)}</small><b>{t.coach.kinds[session.kind].name}</b><small className="fig">{duration(total(session))}</small></span><Icon name="next" size={20} /></button>}
+      {session && <button className="card tile today" onClick={() => onSession(session)}><i className="badge"><Icon name="shoe" /></i><span><small>{t.coach.name} · {session.date === iso(Date.now()) ? t.coach.plan.today : shortDay(session.date)}</small><b>{t.coach.kinds[session.kind].name}</b><small className="fig">{duration(total(session))}</small></span><Icon name="next" size={20} /></button>}
       <Week runs={runs} goal={goal} onGoal={onGoal} />
       {last && (
-        <button className="last" onClick={() => onOpenRun(last)}>
-          <Thumb line={last.track.flatMap((s) => s.pts.map((p): [number, number] => [p[0], p[1]]))} />
-          <span><small>{t.home.last} · {day(last.at, last.tz)}</small><b>{show(last.distance)}<i>{unit}</i></b><small className="fig">{clock(last.duration)} · {paceOf(last.duration ? last.distance / last.duration : null)} /{unit}</small></span>
-          <Icon name="next" size={20} />
+        <button className="card last" onClick={() => onOpenRun(last)}>
+          <MiniMap line={trackOf(last)} id={last.id} />
+          <span className="row"><span><small>{t.home.last} · {day(last.at, last.tz)}</small><b>{show(last.distance)}<i>{unit}</i></b></span><small className="fig">{clock(last.duration)}<br />{paceOf(last.duration ? last.distance / last.duration : null)} /{unit}</small></span>
         </button>
       )}
       {hint && (
@@ -105,12 +108,13 @@ function Distance({ km, setKm, preset, onClose }: { km: number; setKm: (v: numbe
   );
 }
 
-export function Week({ runs, goal, onGoal }: { runs: StoredRun[]; goal: number; onGoal: () => void }) {
+/** hero: the violet card at the top of the progress screen. */
+export function Week({ runs, goal, onGoal, hero }: { runs: StoredRun[]; goal: number; onGoal: () => void; hero?: boolean }) {
   const w = weekOf(runs, Date.now(), firstDay(locale)), pct = goal ? Math.min(100, (w.metres / goal) * 100) : 0;
   return (
-    <button className="week" onClick={onGoal} aria-label={`${t.week.title} : ${far(w.metres, 1)}, ${t.week.outings(w.count)}. ${t.week.edit}`}>
+    <button className={`card week ${hero ? 'hero' : ''}`} onClick={onGoal} aria-label={`${t.week.title} : ${far(w.metres, 1)}, ${t.week.outings(w.count)}. ${t.week.edit}`}>
       <small>{t.week.title}</small>
-      <span className="row"><b>{show(w.metres, 1)}<i>{unit}</i></b><small>{t.week.outings(w.count)} · {goal ? <span className={pct >= 100 ? 'good' : ''}>{pct >= 100 ? t.week.done : t.week.goal(farLabel(goal))}</span> : <span className="cta-text">{t.week.set}</span>}</small></span>
+      <span className="row"><b><Figure>{show(w.metres, 1)}</Figure><i>{unit}</i></b><small>{t.week.outings(w.count)} · {goal ? <span className={pct >= 100 ? 'good' : ''}>{pct >= 100 ? t.week.done : t.week.goal(farLabel(goal))}</span> : <span className="cta-text">{t.week.set}</span>}</small></span>
       <WeekBars days={daysOf(runs, Date.now(), firstDay(locale))} />
       {goal > 0 && <span className="bar"><i style={{ width: `${pct}%` }} /></span>}
     </button>

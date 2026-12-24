@@ -1,16 +1,18 @@
-<!-- Opening: a light runs a loop through a night town, seen from the street then from the sky; the loop becomes the logo, which flies to its place on the home screen.
+<!-- Opening: a light runs a loop through a small town, by day or by night, seen from the street then from the sky; the loop becomes the logo, which flies to its place on the home screen.
      Inline, so it shows before the app is loaded. The app starts underneath meanwhile. Decorative town: no real place, no real data. -->
 <style>
-  #launch{position:fixed;inset:0;z-index:99;background:#0b0a10;overflow:hidden;transition:background-color .5s ease-out,opacity .28s}
+  #launch{position:fixed;inset:0;z-index:99;background:#f7f5fb;overflow:hidden;transition:background-color .5s ease-out,opacity .28s}
   #launch>*{position:absolute;opacity:0;will-change:transform,opacity}
   #launch canvas{inset:0;width:100%;height:100%;opacity:1}
   #launch svg{transform-origin:0 0;overflow:visible}
-  #launch p{margin:0;left:0;right:0;text-align:center;font:600 12.5px -apple-system,system-ui,sans-serif;letter-spacing:.3em;text-indent:.3em;color:#a29baf}
+  #launch p{margin:0;left:0;right:0;text-align:center;font:600 12.5px -apple-system,system-ui,sans-serif;letter-spacing:.3em;text-indent:.3em;color:#645d75}
+  #launch .word path{fill:#1c1928}
+  [data-theme=dark] #launch{background:#15131c}[data-theme=dark] #launch .word path{fill:#f6f3fa}[data-theme=dark] #launch p{color:#aaa3b8}
 </style>
 <div id="launch" aria-hidden="true">
   <canvas></canvas>
   <svg class="mark" viewBox="0 0 95.1 100"><defs><clipPath id="l-mark"><path d="%SYMBOL%" /></clipPath><linearGradient id="l-light"><stop stop-color="#f6f3fa" stop-opacity="0" /><stop offset=".5" stop-color="#f6f3fa" stop-opacity=".8" /><stop offset="1" stop-color="#f6f3fa" stop-opacity="0" /></linearGradient></defs><path d="%SYMBOL%" fill="#aa4bfa" /><g clip-path="url(#l-mark)"><path class="light" d="M-60 0H-20L-41 100H-81Z" fill="url(#l-light)" /></g></svg>
-  <svg class="word" viewBox="0 0 449.7 100"><path d="%WORD%" fill="#f6f3fa" /></svg>
+  <svg class="word" viewBox="0 0 449.7 100"><path d="%WORD%" /></svg>
   <p>RUN YOUR OWN ROUTE.</p>
 </div>
 <script>

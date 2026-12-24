@@ -3,6 +3,7 @@ import type { SavedRoute } from '../../lib/db';
 import { place, t, unit } from '../../i18n';
 import { duration, far, km, metres, pace as fmtPace } from '../../lib/format';
 import { googleMapsUrl, shareGpx, shareLink } from '../../lib/share';
+import { Figure } from '../../design/Figure';
 import { Icon } from '../../design/icons';
 import { RouteMap, Thumb } from './RouteMap';
 import { useUnder } from '../../design/useUnder';
@@ -37,7 +38,7 @@ export function Result({ list, index, setIndex, origin, pace, setPace, onBack, o
           </div>
         )}
         <div className="head" key={r.id}>
-          <div><h1 className="sr">{r.shared ? t.result.shared : t.result.made}</h1><p className="big">{km(r.distance)}<span>{unit}</span></p></div>
+          <div><h1 className="sr">{r.shared ? t.result.shared : t.result.made}</h1><p className="big"><Figure>{km(r.distance)}</Figure><span>{unit}</span></p></div>
           <button className="time" onClick={() => setSheet('pace')} aria-label={`${t.result.time} ${time}, ${t.result.editPace}`}><b>{time}</b><u>{t.result.at(`${fmtPace(pace)} /${unit}`)}</u></button>
         </div>
         <p className="soft">{loop ? t.result.loop : t.result.outBack} · {r.shared ? t.result.placeShared : t.result.place}</p>

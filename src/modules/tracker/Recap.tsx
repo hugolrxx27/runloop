@@ -4,6 +4,7 @@ import type { StoredRun } from '../../lib/db';
 import { splitsBy } from '../../lib/stats';
 import { clock, day, far, km, metres, pace, paceOf, speed, speedUnit, time, unitMetres } from '../../lib/format';
 import { shareRun } from '../../lib/share';
+import { Figure } from '../../design/Figure';
 import { Icon } from '../../design/icons';
 import { RouteMap } from '../routes/RouteMap';
 import { paceSeries } from '../../lib/pace';
@@ -26,12 +27,12 @@ export function Recap({ run: r, runs, session, onFeel, fresh, onBack, onAgain, t
       <button className="round back" onClick={onBack} aria-label={t.back}><Icon name="back" /></button>
       <div className="panel" ref={panel} inert={wide}>
         <div className="head">
-          <div><h1>{fresh ? t.recap.fresh : `${day(r.at, r.tz)} ${t.at} ${time(r.at, r.tz)}`}</h1><p className="big">{km(r.distance)}<span>{unit}</span></p></div>
+          <div><h1>{fresh ? t.recap.fresh : `${day(r.at, r.tz)} ${t.at} ${time(r.at, r.tz)}`}</h1><p className="big"><Figure>{km(r.distance)}</Figure><span>{unit}</span></p></div>
           <div className="time"><small>{t.recap.time}</small><b>{clock(r.duration)}</b>{r.paused >= 1 && <small>{t.recap.paused(clock(r.paused))}</small>}</div>
         </div>
         {session && <FeelAsk value={session.feel} onPick={onFeel} />}
         <Insight run={r} runs={runs} quiet={session?.feel === 'pain'} />
-        <dl className="perf">
+        <dl className="card perf">
           <div><dt>{t.recap.avgPace}</dt><dd>{paceOf(v)}<i>/{unit}</i></dd></div>
           <div><dt>{t.recap.avgSpeed}</dt><dd>{speed(v)}<i>{speedUnit()}</i></dd></div>
           <div><dt>{t.recap.best}</dt><dd>{r.best ? pace(r.best.pace) : '–:––'}<i>{r.best ? `/${unit} ${t.recap.over(r.best.span)}` : t.recap.tooShort}</i></dd></div>

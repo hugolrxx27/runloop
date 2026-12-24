@@ -5,7 +5,11 @@
     <title>RUNLOOP</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
     <meta name="description" content="Génère des parcours de course à pied en boucle depuis ta position." />
-    <meta name="theme-color" content="#0b0a10" />
+    <meta name="theme-color" content="#f7f5fb" />
+    <script>
+      // The chosen theme, before the first paint. Light unless the runner decided otherwise (see src/design/theme.ts).
+      try { var t = localStorage.getItem('runloop.theme'); if (t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches)) { document.documentElement.dataset.theme = 'dark'; document.querySelector('meta[name=theme-color]').content = '#15131c'; } } catch (e) { /* private browsing */ }
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

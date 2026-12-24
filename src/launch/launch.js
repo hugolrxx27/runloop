@@ -9,10 +9,11 @@
   var W = innerWidth, H = innerHeight, S = Math.min(W, H * 0.6, 440) / 400, place = function (el, x, y, w, h) { el.style.left = W / 2 + (x - 200) * S + 'px'; el.style.top = H / 2 + (y - 200) * S + 'px'; el.style.width = w * S + 'px'; el.style.height = h * S + 'px'; };
   place(mark, 139, 108, 121.7, 128); place(word, 97.6, 268, 204.8, 45.55); sign.style.top = H / 2 + 134 * S + 'px';
 
-  /** The scene, self-contained: it runs in a worker, so that loading the app never makes it stutter. */
+  /** The scene, self-contained: it runs in a worker, so that loading the app never makes it stutter. Light adds up at night; by day it tints. */
   function scene(canvas, o) {
-    var g = canvas.getContext('2d'), W = o.w, H = o.h, S = o.s, A = o.a, B = o.b, N = A.length - 1, dpr = Math.min(o.dpr, 2), lite = false, frames = 0, spent = 0, before = 0;
+    var g = canvas.getContext('2d'), W = o.w, H = o.h, S = o.s, A = o.a, B = o.b, N = A.length - 1, dpr = Math.min(o.dpr, 2), day = o.day, light = day ? 'source-over' : 'lighter', lite = false, frames = 0, spent = 0, before = 0;
     var size = function () { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }; size();
+    var P = day ? { base: '#f7f5fb', veil: 'rgba(247,245,251,', tones: ['#ffffff', '#f8f5fd', '#f0ebf8'], wall: '#d6cce6', rim: '#d5cbe4', main: '#cfc4e1', street: '#e0d8ec', river: '#b9d8f4', park: '#c3e4c4' } : { base: '#15131c', veil: 'rgba(21,19,28,', tones: ['#232030', '#292637', '#2f2b3f'], wall: '#191622', rim: '#403b52', main: '#443e56', street: '#312d3f', river: '#20365a', park: '#21382f' };
     var C = Math.cos(0.21), Z = Math.sin(0.21), at = function (u, v) { return [200 + u * C - v * Z, 200 + u * Z + v * C]; };
     var part = function (t, a, b) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = function (a, b, k) { return a + (b - a) * k; };
     var U = o.u, V = o.v, blocks = [], i, j;
@@ -20,7 +21,7 @@
       if (U[i] === 214) continue; // the river
       var seed = Math.abs(Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1, park = (U[i] === -28 || U[i] === 34) && V[j] === -40 || U[i] === -200 && V[j] === 74 || U[i] === 92 && V[j] === 196 || U[i] === -136 && V[j] === -272, cut = 5;
       var q = [at(U[i] + cut, V[j] + cut), at(U[i + 1] - cut, V[j] + cut), at(U[i + 1] - cut, V[j + 1] - cut), at(U[i] + cut, V[j + 1] - cut)];
-      blocks.push({ q: q, z: park ? 0 : 5 + seed * 17, park: park, tone: ['#1c1a27', '#211e2d', '#262334'][Math.floor(seed * 2.99)], x: (q[0][0] + q[2][0]) / 2, y: (q[0][1] + q[2][1]) / 2 });
+      blocks.push({ q: q, z: park ? 0 : 5 + seed * 17, park: park, tone: P.tones[Math.floor(seed * 2.99)], x: (q[0][0] + q[2][0]) / 2, y: (q[0][1] + q[2][1]) / 2 });
     }
     // One soft violet light, drawn once and reused.
     var lamp = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(128, 128) : Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), lg = lamp.getContext('2d'), r = lg.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -40,26 +41,26 @@
         // Streets, main ones wider; far points beyond the camera are left out.
         var street = function (a, b, main) { var p = [], i; for (i = 0; i <= 10; i++) { var c = see(mix(a[0], b[0], i / 10), mix(a[1], b[1], i / 10), 0); if (c[2] && c[1] < H * 1.6) p.push(c); } for (i = 1; i < p.length; i++) { g.beginPath(); g.moveTo(p[i - 1][0], p[i - 1][1]); g.lineTo(p[i][0], p[i][1]); g.lineWidth = (main ? 5.5 : 2.6) * (p[i][2] + p[i - 1][2]) / 2; g.stroke(); } };
         g.lineCap = 'butt';
-        for (var i = 0; i < U.length; i++) { g.strokeStyle = i % 4 === 1 ? '#3a3549' : '#2a2635'; street(at(U[i], V[0]), at(U[i], V[V.length - 1]), i % 4 === 1); }
-        for (i = 0; i < V.length; i++) { g.strokeStyle = i % 4 === 2 ? '#3a3549' : '#2a2635'; street(at(U[0], V[i]), at(U[U.length - 1], V[i]), i % 4 === 2); }
-        var bank = [[], []]; for (i = 0; i <= 26; i++) [-1, 1].forEach(function (e, k) { bank[k].push(see.apply(null, at(248 + Math.sin(i * 0.5) * 9 + e * 17, mix(V[0] - 900, V[V.length - 1] + 100, i / 26)).concat(0))); }); poly(bank[0].concat(bank[1].reverse())); g.fillStyle = '#1b2c47'; g.fill();
+        for (var i = 0; i < U.length; i++) { g.strokeStyle = i % 4 === 1 ? P.main : P.street; street(at(U[i], V[0]), at(U[i], V[V.length - 1]), i % 4 === 1); }
+        for (i = 0; i < V.length; i++) { g.strokeStyle = i % 4 === 2 ? P.main : P.street; street(at(U[0], V[i]), at(U[U.length - 1], V[i]), i % 4 === 2); }
+        var bank = [[], []]; for (i = 0; i <= 26; i++) [-1, 1].forEach(function (e, k) { bank[k].push(see.apply(null, at(248 + Math.sin(i * 0.5) * 9 + e * 17, mix(V[0] - 900, V[V.length - 1] + 100, i / 26)).concat(0))); }); poly(bank[0].concat(bank[1].reverse())); g.fillStyle = P.river; g.fill();
         // The runner's light on the ground, under the buildings.
-        g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.8; var pool = 150 * head[2]; g.drawImage(lamp, head[0] - pool, head[1] - pool * Math.max(0.42, cp), pool * 2, pool * 2 * Math.max(0.42, cp)); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        g.globalCompositeOperation = light; g.globalAlpha = day ? 0.55 : 0.8; var pool = 150 * head[2]; g.drawImage(lamp, head[0] - pool, head[1] - pool * Math.max(0.42, cp), pool * 2, pool * 2 * Math.max(0.42, cp)); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
         // Blocks, far ones first, their edges lit as the light goes by.
         blocks.forEach(function (b) { b.d = see(b.x, b.y, 0)[3]; }); blocks.sort(function (a, b) { return b.d - a.d; });
         blocks.forEach(function (b) {
           if (b.d < 60 || b.d > 1500) return;
           var top = b.q.map(function (c) { return see(c[0], c[1], b.z * (1 - rise * 0.6)); }); if (top.every(function (p) { return p[0] < -20 || p[0] > W + 20 || p[1] < -20 || p[1] > H + 20; })) return;
           var near = Math.max(0, 1 - Math.hypot(b.x - tip[0], b.y - tip[1]) / 120) * (1 - turn);
-          if (b.z && !lite && pitch > 0.03) { var low = b.q.map(function (c) { return see(c[0], c[1], 0); }); for (var i = 0; i < 4; i++) { var e = (i + 1) % 4; if ((top[e][0] - top[i][0]) * (low[i][1] - top[i][1]) - (top[e][1] - top[i][1]) * (low[i][0] - top[i][0]) > 0) continue; poly([top[i], top[e], low[e], low[i]]); g.fillStyle = '#12101b'; g.fill(); if (near) { g.fillStyle = 'rgba(170,75,250,' + near * 0.4 + ')'; g.fill(); } } }
-          poly(top); g.closePath(); g.fillStyle = b.park ? '#1b3027' : b.tone; g.fill(); g.lineWidth = 0.8; g.strokeStyle = near > 0.02 ? 'rgba(199,122,255,' + (0.12 + near * 0.75) + ')' : '#393449'; if (!b.park) g.stroke();
+          if (b.z && !lite && pitch > 0.03) { var low = b.q.map(function (c) { return see(c[0], c[1], 0); }); for (var i = 0; i < 4; i++) { var e = (i + 1) % 4; if ((top[e][0] - top[i][0]) * (low[i][1] - top[i][1]) - (top[e][1] - top[i][1]) * (low[i][0] - top[i][0]) > 0) continue; poly([top[i], top[e], low[e], low[i]]); g.fillStyle = P.wall; g.fill(); if (near) { g.fillStyle = 'rgba(170,75,250,' + near * 0.4 + ')'; g.fill(); } } }
+          poly(top); g.closePath(); g.fillStyle = b.park ? P.park : b.tone; g.fill(); g.lineWidth = 0.8; g.strokeStyle = near > 0.02 ? 'rgba(199,122,255,' + (0.12 + near * 0.75) + ')' : P.rim; if (!b.park) g.stroke();
         });
         // Night closes in at the horizon and on the edges.
-        g.globalAlpha = 1; var fog = g.createLinearGradient(0, 0, 0, H), dark = mix(0.42, 0.05, rise); fog.addColorStop(0, '#0b0a10'); fog.addColorStop(dark * 0.55, 'rgba(11,10,16,' + mix(0.9, 0, rise) + ')'); fog.addColorStop(Math.max(0.12, dark), 'rgba(11,10,16,0)'); fog.addColorStop(0.82, 'rgba(11,10,16,0)'); fog.addColorStop(1, '#0b0a10'); g.fillStyle = fog; g.fillRect(0, 0, W, H);
-        var R = Math.max(W, 380 * S) * 0.8, edge = g.createRadialGradient(W / 2, H / 2, R * 0.45, W / 2, H / 2, R * 1.25); edge.addColorStop(0, 'rgba(11,10,16,0)'); edge.addColorStop(1, 'rgba(11,10,16,' + rise * 0.8 + ')'); g.fillStyle = edge; g.fillRect(0, 0, W, H);
+        g.globalAlpha = 1; var fog = g.createLinearGradient(0, 0, 0, H), dark = mix(0.42, 0.05, rise); fog.addColorStop(0, P.base); fog.addColorStop(dark * 0.55, P.veil + '' + mix(0.9, 0, rise) + ')'); fog.addColorStop(Math.max(0.12, dark), P.veil + '0)'); fog.addColorStop(0.82, P.veil + '0)'); fog.addColorStop(1, P.base); g.fillStyle = fog; g.fillRect(0, 0, W, H);
+        var R = Math.max(W, 380 * S) * 0.8, edge = g.createRadialGradient(W / 2, H / 2, R * 0.45, W / 2, H / 2, R * 1.25); edge.addColorStop(0, P.veil + '0)'); edge.addColorStop(1, P.veil + '' + rise * 0.8 + ')'); g.fillStyle = edge; g.fillRect(0, 0, W, H);
         // The glow of the town over the horizon, gone once seen from above.
-        if (rise < 1) { var hy = midY - H * 0.24; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34 * (1 - rise); g.drawImage(lamp, -W * 0.5, hy - H * 0.13, W * 2, H * 0.26); g.globalCompositeOperation = 'source-over'; }
-        g.globalAlpha = 1 - town; g.fillStyle = '#0b0a10'; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+        if (rise < 1) { var hy = midY - H * 0.24; g.globalCompositeOperation = light; g.globalAlpha = (day ? 0.2 : 0.34) * (1 - rise); g.drawImage(lamp, -W * 0.5, hy - H * 0.13, W * 2, H * 0.26); g.globalCompositeOperation = 'source-over'; }
+        g.globalAlpha = 1 - town; g.fillStyle = P.base; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
       }
       if (t < 130) return;
 
@@ -70,14 +71,14 @@
       else { for (i2 = 0; i2 <= n; i2++) pts.push(see(A[i2][0], A[i2][1], 0)); pts.push(head); pts = pts.filter(function (p) { return p[2]; }); }
       if (pts.length < 2) return;
       g.lineCap = 'round';
-      g.globalCompositeOperation = 'lighter'; poly(pts); g.strokeStyle = '#aa4bfa'; g.globalAlpha = 0.13 * (1 - turn); g.lineWidth = 24 * head[2]; g.stroke(); g.globalAlpha = 0.2 * (1 - turn); g.lineWidth = 13 * head[2]; g.stroke(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      g.globalCompositeOperation = light; poly(pts); g.strokeStyle = day ? '#8a35ee' : '#aa4bfa'; g.globalAlpha = 0.13 * (1 - turn); g.lineWidth = 24 * head[2]; g.stroke(); g.globalAlpha = 0.2 * (1 - turn); g.lineWidth = 13 * head[2]; g.stroke(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       if (turn > 0) { poly(pts); g.lineCap = turn > 0.6 ? 'butt' : 'round'; g.lineWidth = w0 * S; g.strokeStyle = '#aa4bfa'; g.stroke(); if (turn < 1) { g.globalAlpha = 0.85 * (1 - turn); g.lineWidth = 1.8 * S; g.strokeStyle = '#e6ccff'; g.stroke(); } }
-      else for (i2 = 1; i2 < pts.length; i2++) {  bit(i2, '#aa4bfa', 6); }
+      else for (i2 = 1; i2 < pts.length; i2++) {  bit(i2, day ? '#8a35ee' : '#aa4bfa', 6); }
       if (!turn) for (i2 = 1; i2 < pts.length; i2++) { var tail = Math.max(0, 1 - (pts.length - i2) / 30); bit(i2, tail > 0.66 ? '#ffffff' : tail > 0.33 ? '#f0e0ff' : tail > 0 ? '#e3c4ff' : '#d49bff', 1.8 + tail * 1.7); }
 
-      g.globalCompositeOperation = 'lighter';
+      g.globalCompositeOperation = light;
       // A little dust lifted by the light.
-      if (!lite) for (i2 = 0; i2 < 34; i2++) { var born = i2 / 34, age = (run - born) * 2.6, s1 = Math.sin(i2 * 91.7), s2 = Math.cos(i2 * 47.3); if (age <= 0 || age >= 1) continue; var a0 = A[Math.floor(born * N)], p = see(a0[0] + s1 * 16 * age + s1 * 3, a0[1] + s2 * 16 * age + s2 * 3, 4 + age * (18 + 16 * Math.abs(s1))); if (!p[2]) continue; g.globalAlpha = Math.sin(age * Math.PI) * 0.8 * (1 - turn); g.fillStyle = i2 % 3 ? '#c77aff' : '#f6f3fa'; g.beginPath(); g.arc(p[0], p[1], Math.max(0.6, 0.75 * p[2]), 0, 7); g.fill(); }
+      if (!lite) for (i2 = 0; i2 < 34; i2++) { var born = i2 / 34, age = (run - born) * 2.6, s1 = Math.sin(i2 * 91.7), s2 = Math.cos(i2 * 47.3); if (age <= 0 || age >= 1) continue; var a0 = A[Math.floor(born * N)], p = see(a0[0] + s1 * 16 * age + s1 * 3, a0[1] + s2 * 16 * age + s2 * 3, 4 + age * (18 + 16 * Math.abs(s1))); if (!p[2]) continue; g.globalAlpha = Math.sin(age * Math.PI) * 0.8 * (1 - turn); g.fillStyle = i2 % 3 ? (day ? '#8a35ee' : '#c77aff') : day ? '#c77aff' : '#f6f3fa'; g.beginPath(); g.arc(p[0], p[1], Math.max(0.6, 0.75 * p[2]), 0, 7); g.fill(); }
       // The light itself, then one ring when the loop closes.
       var on = part(t, 130, 260) * (1 - part(t, 1380, 1560)); if (on > 0) { var h2 = 26 * head[2]; g.globalAlpha = on; g.drawImage(lamp, head[0] - h2, head[1] - h2, h2 * 2, h2 * 2); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(head[0], head[1], 3.6 * head[2], 0, 7); g.fill(); }
       var ring = part(t, 1310, 1640); if (ring > 0 && ring < 1) { g.globalAlpha = 0.6 * (1 - ring); g.strokeStyle = '#c77aff'; g.lineWidth = 2 * S * (1 - ring) + 0.5; g.beginPath(); g.arc(head[0], head[1], 105 * ring * S, 0, 7); g.stroke(); }
@@ -123,7 +124,7 @@
     var probe = document.createElementNS('http://www.w3.org/2000/svg', 'path'); probe.setAttribute('d', 'M10.500 100L23.700 38C28 22 42 10.500 59 10.500H66.300C78 10.500 86 21 83.700 35.500C81 50 69 60.200 55.600 60.200H46C43 60.200 42 62.500 43 66L56.500 100');
     var full = probe.getTotalLength(), len = cut[cut.length - 1];
     for (k = 0, i = 1; k <= N; k++) { var d = len * k / N; while (i < cut.length - 1 && cut[i] < d) i++; var r = (d - cut[i - 1]) / (cut[i] - cut[i - 1] || 1), u = way[i - 1][0] + (way[i][0] - way[i - 1][0]) * r, v = way[i - 1][1] + (way[i][1] - way[i - 1][1]) * r, b = probe.getPointAtLength(full * k / N); A.push([200 + u * C - v * Z, 200 + u * Z + v * C]); B.push([139 + b.x * 1.28, 108 + b.y * 1.28]); }
-    var o = { w: W, h: H, s: S, a: A, b: B, u: U, v: V, dpr: devicePixelRatio || 1, t0: begun };
+    var o = { w: W, h: H, s: S, a: A, b: B, u: U, v: V, dpr: devicePixelRatio || 1, day: document.documentElement.dataset.theme !== 'dark', t0: begun };
     try {
       if (!canvas.transferControlToOffscreen) throw 0;
       var url = URL.createObjectURL(new Blob(['onmessage=function(e){(' + scene + ')(e.data.c,e.data.o)}'], { type: 'text/javascript' })), worker = new Worker(url), off = canvas.transferControlToOffscreen();

@@ -7,7 +7,7 @@ export const en: Dict = {
   tabs: { home: 'Home', routes: 'Routes', coach: 'Coach', progress: 'Progress' },
   coach,
   close: 'Close', back: 'Back', cancel: 'Cancel', retry: 'Try again', at: 'at',
-  home: {
+  home: { greet: ['Good morning', 'Good afternoon', 'Good evening'], about: (d: string) => `about ${d}`,
     title: 'Ready for your next run?', profile: 'Profile and settings', refresh: 'Update my location', distances: 'Distances',
     distance: 'How far do you want to run?', other: 'Other distance', more: 'Other', use: 'Use this distance', range: (a, b, u) => `Choose between ${a} and ${b} ${u}.`,
     generate: 'Create my route', start: 'Start a run', last: 'Last run', lastPosition: 'Start from my last known location',
@@ -52,7 +52,7 @@ export const en: Dict = {
     gpx: 'GPX file', gpxText: 'For a watch or a GPS app (Komoot, WorkOutDoors, OsmAnd…). Exact route.', google: 'Approximate route: Google recalculates between stops.',
     link: 'Route link', linkText: 'It contains your starting point: share it with people you trust.', shareText: (d) => `A ${d} loop`,
   },
-  map: { expand: 'Enlarge the map', shrink: 'Shrink the map', label: 'Route map', offline: 'Map background unavailable. The route itself is still exact.', center: 'Recentre the map' },
+  map: { credit: 'Maps: OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors', expand: 'Enlarge the map', shrink: 'Shrink the map', label: 'Route map', offline: 'Map background unavailable. The route itself is still exact.', center: 'Recentre the map' },
   turns: { start: 'Start', straight: 'Go straight on', 'slight-left': 'Keep left', left: 'Turn left', 'slight-right': 'Keep right', right: 'Turn right', uturn: 'Turn around', finish: 'Finish' },
   places: {
     Rue: 'Street', 'Route principale': 'Main road', Route: 'Road', 'Petite route': 'Minor road', 'Voie de desserte': 'Service road', Escaliers: 'Steps', Chemin: 'Track', Sentier: 'Path', 'Voie verte': 'Greenway',
@@ -80,7 +80,7 @@ export const en: Dict = {
     fresh: 'Run saved', time: 'Time', paused: (t) => `+ ${t} paused`, avgPace: 'Average pace', avgSpeed: 'Average speed', best: 'Best pace', over: (m) => `over ${m} m`, tooShort: 'run too short',
     target: (d) => `Goal ${d}`, done: 'Loop complete', early: 'Stopped early', estimated: (d) => `Includes ${d} estimated while GPS was lost (dotted line).`, again: 'Run this route again', splits: (u) => `Time per ${u}`, gpx: 'Export as GPX', gpxName: 'RUNLOOP run',
   },
-  library: {
+  library: { go: 'Run',
     title: 'My routes', all: 'Created', fav: 'Favourites', emptyAll: 'The routes you create will appear here.', emptyFav: 'Tap the star on a route to keep it here.', generate: 'Create a route',
     open: (d) => `View the ${d} route`, ran: (n) => (n === 1 ? 'Run once' : `Run ${n} times`), received: 'Received', never: 'Not run yet', run: 'Run this route', unfav: 'Remove from favourites', addFav: 'Add to favourites', remove: 'Delete',
     ask: 'Delete?', gone: (what) => `${what} will be permanently deleted from this phone.`, theRoute: (d) => `The ${d} route`, keep: 'Keep',
@@ -94,7 +94,7 @@ export const en: Dict = {
     names: { km1: 'First kilometre', km5: 'First 5K', km10: 'First 10K', half: 'First half', runs10: '10 runs', runs50: '50 runs', total100: '100 km in total', loops5: '5 different loops', weeks4: '4 weeks in a row' }, tasks: { outings: 'Run 8 times', loops: 'Discover 3 new loops', steady: 'Run in 4 different weeks' } },
   target: { title: 'My goal', set: 'Set a personal goal', far: 'Run in one go', month: 'Distance this month', done: 'Goal reached', none: 'Remove the goal', best: (d) => `best run ${d}` },
   progress: { hint: 'Tap or slide over the columns to read a distance.', range: 'Period', ranges: { '7d': '7 days', '30d': '30 days', '3m': '3 months', '12m': '12 months' }, distance: 'Distance', evolution: 'Average pace', month: 'This month', than: (d, p) => `${d} in the ${p} before`, noPace: 'At least two periods with a run are needed to draw a trend.', noRun: 'No run in this period.', paceNote: 'Faster at the top. A period without a run does not count.', outings: 'runs', weeks: 'Distance per week', weekOf: (d: string, v: string) => `Week of ${d}: ${v}`, records: 'Personal records', fastest: (d: string) => `Fastest ${d}`, farthest: 'Longest distance', longest: 'Longest time', noRecord: (d: string) => `Needs ${d} measured in one go`, title: 'My progress', runs: 'My runs', total: 'All time', count: (n) => `run${s(n)}`, time: 'running', empty: 'Your runs are saved here automatically, with their track and statistics.', open: (d) => `View the ${d} run`, theRun: (d) => `The ${d} run, its track and statistics` },
-  profile: {
+  profile: { theme: 'Theme', light: 'Light', dark: 'Dark', auto: 'Automatic',
     title: 'Profile', language: 'Language', units: 'Units', km: 'Kilometres', mi: 'Miles', pace: 'Pace used for estimated times', voice: 'Voice announcements', voiceText: 'Turns, leaving the route, and time at each split.', on: 'On', off: 'Off',
     data: 'Your data', dataText: 'Your routes and runs stay on this phone, with no account and no online copy. Deleting the app erases them: export the runs you care about as GPX.', map: 'Maps and streets', mapText: '© OpenStreetMap contributors. Maps can contain mistakes: stay alert near traffic.', version: (v) => `RUNLOOP ${v}`,
   },

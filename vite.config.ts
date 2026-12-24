@@ -19,7 +19,7 @@ export default defineConfig({
     includeAssets: ['apple-touch-icon.png', 'favicon.png', 'favicon.svg'],
     manifest: {
       id: './', name: 'RUNLOOP', short_name: 'RUNLOOP', lang: 'fr', start_url: './', scope: './', display: 'standalone', orientation: 'portrait',
-      description: 'Des parcours de course à pied en boucle depuis ta position.', background_color: '#0b0a10', theme_color: '#0b0a10', categories: ['sports', 'health', 'navigation'],
+      description: 'Des parcours de course à pied en boucle depuis ta position.', background_color: '#f7f5fb', theme_color: '#f7f5fb', categories: ['sports', 'health', 'navigation'],
       icons: [
         { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

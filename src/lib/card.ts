@@ -1,9 +1,11 @@
-import { colors } from '../design/colors';
+import { colors as themes } from '../design/colors';
 import logo from '../design/logo.json';
 import { t, unit } from '../i18n';
 import { clock, day, km, paceOf } from './format';
 import { dist } from './geo';
 import type { StoredRun } from './db';
+/** Shared pictures keep one look, whatever the theme of the phone. */
+const colors = themes.dark;
 
 export type Format = 'story' | 'square' | 'portrait';
 export const SIZES: Record<Format, [number, number]> = { story: [1080, 1920], square: [1080, 1080], portrait: [1080, 1350] };

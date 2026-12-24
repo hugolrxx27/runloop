@@ -9,7 +9,7 @@ export const fr = {
   tabs: { home: 'Accueil', routes: 'Parcours', coach: 'Coach', progress: 'Progrès' },
   coach,
   close: 'Fermer', back: 'Retour', cancel: 'Annuler', retry: 'Réessayer', at: 'à',
-  home: {
+  home: { greet: ['Bonjour', 'Bon après-midi', 'Bonsoir'], about: (d: string) => `environ ${d}`,
     title: 'Prêt pour ta prochaine course ?', profile: 'Profil et réglages', refresh: 'Actualiser ma position', distances: 'Distances',
     distance: 'Quelle distance veux-tu courir ?', other: 'Autre distance', more: 'Autre', use: 'Choisir cette distance', range: (a: string, b: string, u: string) => `Choisis entre ${a} et ${b} ${u}.`,
     generate: 'Générer mon parcours', start: 'Démarrer une course', last: 'Dernière sortie', lastPosition: 'Partir de ma dernière position connue',
@@ -54,7 +54,7 @@ export const fr = {
     gpx: 'Fichier GPX', gpxText: 'Pour une montre ou une app GPS (Komoot, WorkOutDoors, OsmAnd…). Tracé exact.', google: 'Itinéraire approché : Google recalcule entre les étapes.',
     link: 'Lien du parcours', linkText: 'Il contient ton point de départ : partage-le à des proches.', shareText: (d: string) => `Une boucle de ${d}`,
   },
-  map: { expand: 'Agrandir la carte', shrink: 'Réduire la carte', label: 'Carte du parcours', offline: 'Fond de carte indisponible. Le tracé reste exact.', center: 'Recentrer la carte' },
+  map: { credit: 'Cartes : OpenFreeMap © OpenMapTiles, données © contributeurs OpenStreetMap', expand: 'Agrandir la carte', shrink: 'Réduire la carte', label: 'Carte du parcours', offline: 'Fond de carte indisponible. Le tracé reste exact.', center: 'Recentrer la carte' },
   turns: {
     start: 'Départ', straight: 'Continue tout droit', 'slight-left': 'Serre à gauche', left: 'Tourne à gauche',
     'slight-right': 'Serre à droite', right: 'Tourne à droite', uturn: 'Fais demi-tour', finish: 'Arrivée',
@@ -83,7 +83,7 @@ export const fr = {
     fresh: 'Course enregistrée', time: 'Durée', paused: (t: string) => `+ ${t} de pause`, avgPace: 'Allure moyenne', avgSpeed: 'Vitesse moyenne', best: 'Meilleure allure', over: (m: number) => `sur ${m} m`, tooShort: 'course trop courte',
     target: (d: string) => `Objectif ${d}`, done: 'Boucle finie', early: 'Arrêt avant la fin', estimated: (d: string) => `Dont ${d} estimés, signal GPS perdu (en pointillés).`, again: 'Refaire ce parcours', splits: (u: string) => `Temps par ${u}`, gpx: 'Exporter en GPX', gpxName: 'Course RUNLOOP',
   },
-  library: {
+  library: { go: 'Courir',
     title: 'Mes parcours', all: 'Générés', fav: 'Favoris', emptyAll: 'Tes parcours générés apparaîtront ici.', emptyFav: 'Touche l’étoile d’un parcours pour le garder ici.', generate: 'Générer un parcours',
     open: (d: string) => `Voir le parcours de ${d}`, ran: (n: number) => `Couru ${n} fois`, received: 'Reçu', never: 'Pas encore couru', run: 'Relancer ce parcours', unfav: 'Retirer des favoris', addFav: 'Ajouter aux favoris', remove: 'Supprimer',
     ask: 'Supprimer ?', gone: (what: string) => `${what} : effacement définitif de ce téléphone.`, theRoute: (d: string) => `Le parcours de ${d}`, keep: 'Garder',
@@ -97,7 +97,7 @@ export const fr = {
     names: { km1: 'Premier kilomètre', km5: 'Premier 5 km', km10: 'Premier 10 km', half: 'Premier semi', runs10: '10 courses', runs50: '50 courses', total100: '100 km en tout', loops5: '5 boucles différentes', weeks4: '4 semaines de suite' } as Record<string, string>, tasks: { outings: 'Courir 8 fois', loops: 'Découvrir 3 nouvelles boucles', steady: 'Courir 4 semaines différentes' } as Record<string, string> },
   target: { title: 'Mon objectif', set: 'Fixer un objectif personnel', far: 'Courir d’une traite', month: 'Distance du mois', done: 'Objectif atteint', none: 'Supprimer l’objectif', best: (d: string) => `meilleure sortie ${d}` },
   progress: { hint: 'Touche ou glisse sur les colonnes pour lire une distance.', range: 'Période', ranges: { '7d': '7 jours', '30d': '30 jours', '3m': '3 mois', '12m': '12 mois' }, distance: 'Distance', evolution: 'Allure moyenne', month: 'Ce mois-ci', than: (d: string, p: string) => `${d} les ${p} d’avant`, noPace: 'Il faut au moins deux périodes avec une course pour tracer une évolution.', noRun: 'Aucune course sur cette période.', paceNote: 'Plus rapide en haut. Une période sans course ne compte pas.', outings: 'sorties', weeks: 'Distance par semaine', weekOf: (d: string, v: string) => `Semaine du ${d} : ${v}`, records: 'Records personnels', fastest: (d: string) => `Meilleur ${d}`, farthest: 'Plus longue distance', longest: 'Plus longue durée', noRecord: (d: string) => `À partir de ${d} mesurés d’une traite`, title: 'Mes progrès', runs: 'Mes courses', total: 'Depuis le début', count: (n: number) => `course${s(n)}`, time: 'de course', empty: 'Tes courses s’enregistrent ici toutes seules, avec leur tracé et leurs statistiques.', open: (d: string) => `Voir la course de ${d}`, theRun: (d: string) => `La course de ${d}, son tracé et ses statistiques` },
-  profile: {
+  profile: { theme: 'Thème', light: 'Clair', dark: 'Sombre', auto: 'Automatique',
     title: 'Profil', language: 'Langue', units: 'Unités', km: 'Kilomètres', mi: 'Miles', pace: 'Allure pour les durées estimées', voice: 'Annonces vocales', voiceText: 'Virages, sortie de parcours et temps à chaque étape.', on: 'Activées', off: 'Coupées',
     data: 'Tes données', dataText: 'Tes parcours et tes courses restent sur ce téléphone, sans compte ni copie en ligne. Supprimer l’app les efface : exporte en GPX les courses auxquelles tu tiens.', map: 'Cartes et rues', mapText: '© Contributeurs OpenStreetMap. Une carte peut contenir des erreurs : reste attentif sur la route.', version: (v: string) => `RUNLOOP ${v}`,
   },

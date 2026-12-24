@@ -5,6 +5,7 @@ import { place, t as text, unit } from '../../i18n';
 import { clock, far, farLabel, km, metres, pace, paceOf, speed, speedUnit, unitMetres } from '../../lib/format';
 import type { Step } from '../../lib/loops';
 import { bestPace, splits, Tracker, type SavedRun, type Snapshot } from '../../lib/tracker';
+import { Figure } from '../../design/Figure';
 import { Icon } from '../../design/icons';
 import { RouteMap } from '../routes/RouteMap';
 import { useUnder } from '../../design/useUnder';
@@ -42,7 +43,7 @@ export function say(words: string, interrupt = true) {
 export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resume: Snapshot | null; session?: Session; onEnd: (run: SavedRun) => void }) {
   const t = useMemo(() => new Tracker(route, resume), [route]);
   const [, draw] = useReducer((n: number) => n + 1, 0);
-  const [me, setMe] = useState<{ lat: number; lon: number; heading: number | null } | null>(null);
+  const [me, setMe] = useState<{ lat: number; lon: number; heading: number | null; accuracy: number } | null>(null);
   const [mode, setMode] = useState(() => { const m = localStorage.getItem('runloop.mode'); return (m === 'stats' || m === 'nav' ? m : 'run') as Mode; });
   const [avgFirst, setAvgFirst] = useState(localStorage.getItem('runloop.pacemode') === 'avg'), [chart, setChart] = useState(false);
   const [gps, setGps] = useState<'wait' | 'ok' | 'weak' | 'lost' | 'denied'>('wait');
@@ -91,7 +92,7 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
       // Safari may first replay the last position it knew before the screen was locked.
       if (age > 10000 && age < 864e5) return;
       seen = now;
-      setMe({ lat: c.latitude, lon: c.longitude, heading: c.heading !== null && c.heading >= 0 && (c.speed ?? 0) > 0.8 ? c.heading : null });
+      setMe({ lat: c.latitude, lon: c.longitude, accuracy: c.accuracy, heading: c.heading !== null && c.heading >= 0 && (c.speed ?? 0) > 0.8 ? c.heading : null });
       setGps(c.accuracy > 60 ? 'weak' : 'ok');
       if (!t.fix(c.latitude, c.longitude, c.accuracy, now)) return draw();
       draw();
@@ -138,7 +139,7 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
   // Recomputed only when a new point is measured, and only where it is shown: the GPS never waits for a drawing.
   const pts = t.segments.reduce((n, s) => n + s.pts.length, 0), shown = mode === 'stats' || chart;
   const perf = useMemo(() => !shown ? null : { series: paceSeries(t.segments, t.metres), best: bestPace(t.segments, t.metres >= 1000 ? 500 : 200), splits: splitsBy({ track: t.segments, distance: t.metres, duration: t.active(Date.now()), splits: splits(t.segments, t.metres, t.active(Date.now())) }, unitMetres()) }, [t, pts, shown]);
-  const panel = useRef<HTMLDivElement>(null), under = useUnder(panel), pad = useMemo(() => ({ top: 110, bottom: under + 20 }), [under]);
+  const panel = useRef<HTMLDivElement>(null), under = useUnder(panel), pad = useMemo(() => ({ top: 110, bottom: under + 68 }), [under]);
   // The coach's session, read from the same clock as the run. It never touches the measurement.
   const plan = useMemo(() => session && steps(session), [session]), step = plan && stepAt(plan, sec), cued = useRef(-1), index = !plan || t.started === null ? -1 : step ? step.i : plan.length;
   useEffect(() => {
@@ -189,7 +190,7 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
           {perf.splits.length ? <Splits list={perf.splits} /> : <p className="soft">{text.run.noSplit(unit)}</p>}
         </div>}
         <div className="stats">
-          <div className="main dist"><b>{km(t.metres)}<u>{unit}</u></b><small className="sr">{text.run.covered(unit)}</small></div>
+          <div className="main dist"><b><Figure>{km(t.metres)}</Figure><u>{unit}</u></b><small className="sr">{text.run.covered(unit)}</small></div>
           <div className="main"><b>{clock(sec)}</b><small>{text.run.clock}</small></div>
           {mode === 'run' && <button className="main" aria-label={`${avgFirst ? text.run.paceAvg : text.run.paceNow} ${paceOf(shownPace)}. ${text.run.swap}`} onClick={() => { localStorage.setItem('runloop.pacemode', avgFirst ? 'now' : 'avg'); setAvgFirst(!avgFirst); }}><b>{paceOf(shownPace)}</b><small>{avgFirst ? text.run.paceAvg : text.run.paceNow} /{unit}<Icon name="swap" size={14} /></small></button>}
         </div>
@@ -198,7 +199,7 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
         <div className="ctl">
           <button onClick={() => setPocket(true)} aria-label={text.run.pocket}><i><Icon name="lock" /></i>{text.run.pocketShort}</button>
           <button className={`main-btn ${t.paused ? 'go' : ''}`} onClick={toggle} disabled={t.started === null} aria-label={t.paused ? text.run.resume : text.run.pause}><Icon name={t.paused ? 'play' : 'pause'} size={36} /></button>
-          <button onClick={() => setQuit(true)}><i><Icon name="flag" /></i>{text.run.finish}</button>
+          <button className="stop" onClick={() => setQuit(true)}><i><Icon name="flag" /></i>{text.run.finish}</button>
         </div>
       </div>
 

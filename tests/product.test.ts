@@ -20,9 +20,25 @@ describe('système de design', () => {
     const known = new Set([...readFileSync('src/design/tokens.css', 'utf8').matchAll(/(--[\w-]+):/g)].map((m) => m[1]));
     for (const m of css.matchAll(/var\((--[\w-]+)/g)) expect(known, m[1]).toContain(m[1]);
   });
-  it('garde la carte aux couleurs des jetons', () => {
-    const css = readFileSync('src/design/tokens.css', 'utf8');
-    for (const [k, v] of Object.entries(colors)) expect(css).toContain(`--${k}:${v}`);
+  const css = readFileSync('src/design/tokens.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), at = css.indexOf(':root[data-theme=dark]'), themes = { light: css.slice(0, at), dark: css.slice(at) };
+  const token = (t: 'light' | 'dark', k: string) => themes[t].match(new RegExp(`--${k}:([^;}]+)`))?.[1] ?? themes.light.match(new RegExp(`--${k}:([^;}]+)`))![1];
+  it('garde la carte aux couleurs des jetons, dans les deux thèmes', () => {
+    for (const t of ['light', 'dark'] as const) for (const [k, v] of Object.entries(colors[t])) expect(themes[t], `${t} ${k}`).toContain(`--${k}:${v}`);
+  });
+  it('définit chaque couleur dans les deux thèmes', () => {
+    for (const [, k] of themes.light.matchAll(/--([\w-]+):(?=[^;]*(?:#|rgb\())/g)) expect(themes.dark, k).toContain(`--${k}:`);
+  });
+  it('reste lisible dans les deux thèmes', () => {
+    const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    for (const t of ['light', 'dark'] as const) {
+      const c = (k: string) => token(t, k), low = (a: string, b: string, min: number) => expect(ratio(c(a), c(b)), `${t} : ${a} sur ${b}`).toBeGreaterThanOrEqual(min);
+      for (const bg of ['bg', 'card', 'raise']) { low('ink', bg, 7); low('dim', bg, 4.5); }
+      for (const k of ['lite', 'ok', 'bad', 'warn']) { low(k, 'card', 4.5); low(k, 'bg', 4.5); }
+      low('lite', 'tint', 4.5); low('ink', 'pick', 7); low('warn', 'warn-bg', 4.5); low('ink', 'warn-bg', 7); low('on', 'ink', 7); low('on', 'bad', 4.5); low('on', 'ok', 4.5); low('map-text', 'map-land', 4.5);
+      low('neon', 'map-land', 3); low('neon', 'map-road', t === 'light' ? 3 : 2);
+      for (const g of c('grad').match(/#\w{6}/g)!) expect(ratio(g, c('on-neon')), `${t} : bouton`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
