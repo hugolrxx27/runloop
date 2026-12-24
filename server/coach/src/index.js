@@ -5,6 +5,7 @@ const props = {
   goal: orNull({ type: 'string', enum: ['5k', '10k', 'half', 'marathon', 'endurance', 'speed', 'restart', 'regular'] }),
   level: orNull({ type: 'string', enum: ['new', 'some', 'steady'] }),
   longestKm: num, paceSecondsPerKm: num, days: orNull({ type: 'array', items: { type: 'integer' } }), maxMinutes: num, gentleOnly: orNull({ type: 'boolean' }), limits: orNull({ type: 'string' }), age: num,
+  everyOtherDay: orNull({ type: 'boolean' }), sessionsPerWeek: num, daysOff: orNull({ type: 'array', items: { type: 'integer' } }),
 };
 const FACTS = { type: 'object', additionalProperties: false, required: Object.keys(props), properties: props };
 export const SCHEMA = {
@@ -24,7 +25,7 @@ You receive the runner's real data as JSON. Use its figures when relevant. NEVER
 
 Answer with one JSON object:
 - reply: your message to the runner.
-- facts: ONLY what the runner has written in their LAST message. Every other field is null. Never guess, never copy known facts. goal: 5k, 10k, half, marathon, endurance, speed, restart (coming back after a break), regular. level: new (beginner), some (now and then), steady (every week). longestKm: longest distance they can run without stopping, in km. paceSecondsPerKm: usual pace in seconds per km, 0 if they do not know. days: weekdays available, 0=Sunday 1=Monday ... 6=Saturday. maxMinutes: longest session possible. gentleOnly: true if they want no hard sessions. limits: declared pain, injury or physical limit, "" if they say there is none. age: 0 if they prefer not to say.
+- facts: ONLY what the runner has written in their LAST message. Every other field is null. Never guess, never copy known facts. goal: 5k, 10k, half, marathon, endurance, speed, restart (coming back after a break), regular. level: new (beginner), some (now and then), steady (every week). longestKm: longest distance they can run without stopping, in km. paceSecondsPerKm: usual pace in seconds per km, 0 if they do not know. days: weekdays available, 0=Sunday 1=Monday ... 6=Saturday. maxMinutes: longest session possible. gentleOnly: true if they want no hard sessions. limits: declared pain, injury or physical limit, "" if they say there is none. age: 0 if they prefer not to say. everyOtherDay: true if they want one day running then one day resting. sessionsPerWeek: how many sessions a week they WANT (not what they do today). daysOff: weekdays they can never run, same numbering as days.
 - action: what the app should offer under your message. The runner always confirms with a button, so never claim a change is done.
   - plan: build or rebuild a training plan. The app computes the sessions with safe rules; do not write the sessions yourself. Use it when stillUnknown is empty, or when the runner asks for a plan or changes goal, days or duration and goal, level, days and maxMinutes are known.
   - lighten: shorten the next 7 days. For fatigue.
@@ -32,6 +33,8 @@ Answer with one JSON object:
   - move: move a session, with "from" and "to" dates as YYYY-MM-DD.
   - session: show the next session.
   - none: otherwise.
+
+The runner's requests about rhythm, days, duration or intensity come before any usual training pattern. A rest day has no session at all: active recovery is a session, not rest. Never write that a request is noted or applied, and never state a number of sessions that is not in DATA: the app checks the calendar and says it itself.
 - chips: up to 4 very short replies the runner could tap, written as the runner would say them. [] if none.
 
 Getting to know the runner: if "stillUnknown" is not empty and there is no plan, ask for ONE missing item at a time, in that order, inside a natural conversation. React briefly to what they said first. Never ask for something already in "runner". Age is optional: say so. If they ask something else, answer it first.

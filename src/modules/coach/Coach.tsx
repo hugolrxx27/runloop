@@ -4,8 +4,8 @@ import { Symbol } from '../../design/Logo';
 import { Segmented } from '../../design/Segmented';
 import { Sheet } from '../../design/Sheet';
 import { t } from '../../i18n';
-import { AI_URL, bring, guided, opText, planFor, store, think, type Card, type Context, type Facts, type Field, type Message, type Reply } from '../../lib/chat';
-import { adopt, apply, iso, nextOf, progressOf, total, type Plan, type Session } from '../../lib/coach';
+import { AI_URL, bring, guided, opText, planFor, recall, store, terms, think, type State, type Card, type Context, type Facts, type Field, type Message, type Reply } from '../../lib/chat';
+import { adopt, apply, iso, nextOf, progressOf, rhythm, total, type Plan, type Session } from '../../lib/coach';
 import type { StoredRun } from '../../lib/db';
 import { day, duration, time } from '../../lib/format';
 import { Programme } from './Programme';
@@ -23,27 +23,31 @@ export function Coach({ plan, setPlan, runs, pace, onSession, toast }: Props) {
   );
 }
 
+/** A proposal still waiting no longer fits what was asked since: it can no longer be accepted. */
+const outdated = (list: Message[], yes: boolean) => (yes ? list.map((m) => (m.card?.type === 'plan' && !m.card.state ? { ...m, card: { ...m.card, state: 'old' as const } } : m)) : list);
 const uid = () => crypto.randomUUID();
 const said = (r: Reply): Message => ({ id: uid(), at: Date.now(), from: 'coach', text: r.text, ai: r.ai, card: r.card, chips: r.chips, ask: r.ask });
 type Consent = 'yes' | 'no' | null;
 
 function Chat({ plan, setPlan, runs, pace, onSession, toast }: Props) {
-  const [facts, setFacts] = useState<Facts>(store.facts);
+  const [facts, setFacts] = useState<Facts>(() => recall(store.messages(), store.facts()));
   const [list, setList] = useState<Message[]>(() => {
-    const old = store.messages(), c: Context = { facts: store.facts(), plan, runs, now: Date.now(), pace };
+    const old = store.messages(), c: Context = { facts: recall(old, store.facts()), plan, runs, now: Date.now(), pace };
     const first = old.length ? old : [said({ text: t.coach.hello, ask: 'goal', chips: t.coach.chips.goal('km') })], more = bring(c, old);
-    return more ? [...first, said(more)] : first;
+    return more ? [...outdated(first, !!more.card), said(more)] : first;
   });
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [info, setInfo] = useState(false), [wipe, setWipe] = useState(false), [days, setDays] = useState<string[]>([]);
   const [consent, setConsent] = useState<Consent>(() => localStorage.getItem('runloop.ai') as Consent), [ask, setAsk] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null), alive = useRef(true), field = useRef<HTMLTextAreaElement>(null), live = useRef({ list, facts, plan, runs, pace });
   live.current = { list, facts, plan, runs, pace };
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(() => { store.keep(list, facts); end.current?.scrollIntoView({ block: 'end' }); }, [list, facts, busy]);
+  useEffect(() => { store.keep(list, facts); const msg = [...(end.current?.parentElement?.querySelectorAll<HTMLElement>('.msg') ?? [])].at(-1), room = end.current?.parentElement?.clientHeight ?? 0;
+    // A long proposal opens on its explanation, not on its button.
+    if (msg && msg.offsetHeight > room) msg.scrollIntoView({ block: 'start' }); else end.current?.scrollIntoView({ block: 'end' }); }, [list, facts, busy]);
   useKeyboard();
   const ai = !!AI_URL && consent === 'yes', last = list.at(-1);
 
-  const put = (more: Message[], f?: Facts) => { const next = [...live.current.list, ...more], nf = f ? { ...live.current.facts, ...f } : live.current.facts; live.current = { ...live.current, list: next, facts: nf }; store.keep(next, nf); if (alive.current) { setList(next); setFacts(nf); } };
+  const put = (more: Message[], f?: Facts) => { const next = [...outdated(live.current.list, more.some((m) => m.card?.type === 'plan') || !!f && ('alternate' in f || 'perWeek' in f || 'off' in f)), ...more], nf = f ? { ...live.current.facts, ...f } : live.current.facts; live.current = { ...live.current, list: next, facts: nf }; store.keep(next, nf); if (alive.current) { setList(next); setFacts(nf); } };
   const answer = async (words: string, use: boolean) => {
     const asked = [...live.current.list].reverse().find((m) => m.from === 'coach')?.ask as Field | undefined;
     put([{ id: uid(), at: Date.now(), from: 'me', text: words }]);
@@ -69,7 +73,7 @@ function Chat({ plan, setPlan, runs, pace, onSession, toast }: Props) {
     const c = m.card!; if (c.type === 'session') return;
     if (state === 'yes') {
       const now = Date.now(), p = live.current.plan;
-      if (c.type === 'plan') setPlan(adopt(p, planFor(c.wishes, { runs, now, pace, facts: live.current.facts })));
+      if (c.type === 'plan') setPlan(adopt(p, planFor(c.wishes, { runs, now, pace, plan: p, facts: live.current.facts })));
       else if (p) setPlan(apply(p, c.op, now));
       toast(c.type === 'plan' ? t.coach.card.added : t.coach.card.applied);
     } else if (c.type === 'change' && c.op.type === 'advice' && live.current.plan) setPlan({ ...live.current.plan, dismissed: [...live.current.plan.dismissed, c.op.advice.key] });
@@ -124,14 +128,15 @@ function Linked({ plan, id, onOpen }: { plan: Plan | null; id: string; onOpen: (
   const s = plan?.sessions.find((x) => x.id === id);
   return s ? <div className="offer"><SessionRow s={s} onOpen={() => onOpen(s)} /></div> : null;
 }
-function PlanCard({ wishes: { wishes }, state, runs, pace, facts, plan, at, onPick }: { wishes: Extract<Card, { type: 'plan' }>; state?: 'yes' | 'no'; runs: StoredRun[]; pace: number; facts: Facts; plan: Plan | null; at: number; onPick: (s: 'yes' | 'no') => void }) {
-  const p = planFor(wishes, { runs, now: state ? at : Date.now(), pace, facts }), { weeks } = progressOf(p), first = p.sessions.filter((s) => s.week === 0), shown = first.length ? first : p.sessions.slice(0, 3);
-  if (state) return <div className="offer"><small className={state === 'yes' ? 'good' : ''}>{state === 'yes' ? t.coach.card.added : t.coach.card.refused}</small></div>;
-  const per = Math.max(...Array.from({ length: weeks }, (_, w) => p.sessions.filter((s) => s.week === w).length));
+function PlanCard({ wishes: { wishes }, state, runs, pace, facts, plan, at, onPick }: { wishes: Extract<Card, { type: 'plan' }>; state?: State; runs: StoredRun[]; pace: number; facts: Facts; plan: Plan | null; at: number; onPick: (s: 'yes' | 'no') => void }) {
+  const p = planFor(wishes, { runs, now: state ? at : Date.now(), pace, plan, facts }), { weeks } = progressOf(p), first = p.sessions.filter((s) => s.week === 0), shown = first.length ? first : p.sessions.slice(0, 3);
+  if (state) return <div className="offer"><small className={state === 'yes' ? 'good' : ''}>{state === 'yes' ? t.coach.card.added : state === 'old' ? t.coach.card.replaced : t.coach.card.refused}</small></div>;
+  const kept = terms({ alternate: p.alternate, perWeek: p.perWeek, off: p.off });
   return (
     <div className="offer plan-card">
       <h2>{t.coach.goals[p.goal]}</h2>
-      <p>{t.coach.card.weeks(weeks)} · {t.coach.card.perWeek(per)} · {t.coach.card.upTo(day(nextEnd(p)).replace(/ /g, '\u00a0'))}</p>
+      <p>{t.coach.card.weeks(weeks)} · {t.coach.card.perWeek(...rhythm(p))} · {t.coach.card.upTo(day(nextEnd(p)).replace(/ /g, '\u00a0'))}</p>
+      {(p.alternate || p.off) && <p className="kept"><Icon name="flag" size={16} />{kept.join(' ; ')}</p>}
       <h3>{t.coach.card.first}</h3>
       {shown.map((s) => <SessionRow key={s.id} s={s} />)}
       <button className="primary" onClick={() => onPick('yes')}>{plan ? t.coach.card.replace : t.coach.card.add}</button>

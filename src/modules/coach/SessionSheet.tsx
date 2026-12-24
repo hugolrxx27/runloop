@@ -3,7 +3,7 @@ import { Effort } from '../../design/Effort';
 import { Icon } from '../../design/icons';
 import { Sheet } from '../../design/Sheet';
 import { locale, t, unit } from '../../i18n';
-import { change, dateOf, easyPace, iso, isDone, isHard, metresOf, slots, steps, total, type Plan, type Session } from '../../lib/coach';
+import { change, dateOf, easyPace, iso, isDone, isHard, metresOf, moveTo, slots, steps, total, type Plan, type Session } from '../../lib/coach';
 import type { StoredRun } from '../../lib/db';
 import { duration, farLabel, first, pace as show } from '../../lib/format';
 
@@ -23,7 +23,7 @@ export function SessionSheet({ s, plan, setPlan, runs, pace, onGo, onOpenRun, on
   // Repeats read as one line: 6 × run, walk.
   const rows: [string, string][] = [[t.coach.phases.warm, min(s.warm)], [t.coach.phases[all[1].phase], `${s.n > 1 ? `${s.n} × ` : ''}${min(s.on)}`], ...(s.n > 1 ? [[t.coach.phases[all[2].phase], `${s.n - 1} × ${min(s.off)}`] as [string, string]] : []), [t.coach.phases.cool, min(s.cool)]];
   const put = (v: Partial<Session>) => { setPlan(change(plan, s.id, v)); onClose(); };
-  if (move) return <Sheet title={x.moveTitle} onClose={() => setMove(false)}><p>{free.length ? x.moveText : x.none}</p><div className="menu">{free.map((d) => <button key={d.date} onClick={() => put({ date: d.date, skipped: false })}><Icon name="next" /><span><b>{shortDay(d.date)}</b>{d.tight ? x.tight : ''}</span></button>)}</div></Sheet>;
+  if (move) return <Sheet title={x.moveTitle} onClose={() => setMove(false)}><p>{free.length ? (plan.alternate ? x.moveAll : x.moveText) : x.none}</p><div className="menu">{free.map((d) => <button key={d.date} onClick={() => { setPlan(moveTo(plan, s.id, d.date)); onClose(); }}><Icon name="next" /><span><b>{shortDay(d.date)}</b>{d.tight ? x.tight : ''}</span></button>)}</div></Sheet>;
   return (
     <Sheet title={k.name} onClose={onClose}>
       <p>{shortDay(s.date)}{s.light ? ` · ${t.coach.plan.light}` : ''}</p>
