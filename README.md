@@ -12,6 +12,16 @@ PWA iPhone qui génère des boucles de course à pied depuis ta position. Aucun 
 3. `src/lib/loops.ts` compare jusqu'à 240 tracés dans un Web Worker, ajuste la distance et garde trois boucles différentes.
 4. `src/lib/tracker.ts` transforme les positions GPS en course : distance, pauses, trous de signal (estimés et signalés), allures, récapitulatif.
 
+## Organisation
+- `src/modules/` : un dossier par module (home, routes, tracker, progress, profile). `src/lib/` : moteur et calculs, sans interface.
+- `src/design/` : `tokens.css` contient toutes les couleurs, tailles et arrondis. Un test refuse les valeurs en dur ailleurs.
+- `src/i18n/` : un fichier par langue. Pour en ajouter une, copier `en.ts`, traduire, la déclarer dans `index.ts`. Un texte manquant bloque la publication.
+- `brand/` : logos SVG et PNG, produits par `scripts/logo.py` puis `scripts/assets.mjs`.
+- Tout est stocké en mètres et en secondes ; kilomètres et miles n'existent qu'à l'affichage.
+
+## Revenir en arrière
+L'étiquette `v1.1-sauvegarde` contient la version d'avant la V2. Les données du téléphone sont compatibles dans les deux sens.
+
 ## Installer sur iPhone
 Ouvrir l'adresse dans Safari › Partager › Sur l'écran d'accueil.
 

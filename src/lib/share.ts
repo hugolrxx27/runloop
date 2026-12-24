@@ -1,6 +1,7 @@
 import type { Loop } from './loops';
 import { pathLength } from './geo';
-import { km } from './format';
+import { t, unit } from '../i18n';
+import { far, km } from './format';
 import type { SavedRun } from './tracker';
 import type { Line } from './signature';
 
@@ -8,7 +9,7 @@ const esc = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** GPX 1.1 track: the format running watches and GPS apps follow as-is, without rerouting. */
 export function toGpx(r: Pick<Loop, 'line' | 'distance'>, at = Date.now()): string {
-  const name = `RUNLOOP ${km(r.distance)} km`;
+  const name = `RUNLOOP ${far(r.distance)}`;
   const pts = r.line.map(([a, b]) => `      <trkpt lat="${a.toFixed(6)}" lon="${b.toFixed(6)}"></trkpt>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="RUNLOOP" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
@@ -37,7 +38,7 @@ ${s.pts.map((p) => `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)
 <gpx version="1.1" creator="RUNLOOP" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><time>${new Date(r.at).toISOString()}</time></metadata>
   <trk>
-    <name>Course RUNLOOP ${km(r.distance)} km</name>
+    <name>${t.recap.gpxName} ${far(r.distance)}</name>
     <type>running</type>
 ${segs}
   </trk>
@@ -48,8 +49,8 @@ ${segs}
 export type ShareOutcome = 'shared' | 'saved' | 'cancelled';
 
 /** iOS share sheet when files are accepted, otherwise a plain download. */
-export const shareGpx = (r: Pick<Loop, 'line' | 'distance'>) => shareFile(toGpx(r), `runloop-${km(r.distance).replace(',', '-')}km.gpx`);
-export const shareRun = (r: SavedRun) => shareFile(toRunGpx(r), `course-${new Date(r.at).toISOString().slice(0, 10)}-${km(r.distance).replace(',', '-')}km.gpx`);
+export const shareGpx = (r: Pick<Loop, 'line' | 'distance'>) => shareFile(toGpx(r), `runloop-${km(r.distance).replace(',', '-')}${unit}.gpx`);
+export const shareRun = (r: SavedRun) => shareFile(toRunGpx(r), `course-${new Date(r.at).toISOString().slice(0, 10)}-${km(r.distance).replace(',', '-')}${unit}.gpx`);
 
 async function shareFile(text: string, name: string): Promise<ShareOutcome> {
   const file = new File([text], name, { type: 'application/gpx+xml' });
@@ -65,7 +66,7 @@ async function shareFile(text: string, name: string): Promise<ShareOutcome> {
 export async function shareLink(r: Pick<Loop, 'line' | 'distance'>): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   const url = `${location.origin}${location.pathname}#r=${encodeURIComponent(encode(r.line))}`;
   if (navigator.share) {
-    try { await navigator.share({ title: 'RUNLOOP', text: `Une boucle de ${km(r.distance)} km`, url }); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled'; }
+    try { await navigator.share({ title: 'RUNLOOP', text: t.result.shareText(far(r.distance)), url }); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled'; }
   }
   try { await navigator.clipboard.writeText(url); return 'copied'; } catch { return 'failed'; }
 }

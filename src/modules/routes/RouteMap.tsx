@@ -1,10 +1,12 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'react';
-import { dist } from '../lib/geo';
-import type { Line } from '../lib/signature';
-import type { Segment } from '../lib/tracker';
-import { Icon } from './icons';
+import { dist } from '../../lib/geo';
+import type { Line } from '../../lib/signature';
+import type { Segment } from '../../lib/tracker';
+import { colors } from '../../design/colors';
+import { t as text } from '../../i18n';
+import { Icon } from '../../design/icons';
 
 interface Props {
   line: Line;
@@ -17,7 +19,7 @@ interface Props {
   track?: Segment[];
   pad?: { top: number; bottom: number };
 }
-const VIOLET = '#b45cff';
+const { bg: BG, neon: VIOLET, ink: INK, dim: DIM } = colors;
 
 export function RouteMap({ line, origin, me, follow, done = 0, pad, track }: Props) {
   const box = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), layer = useRef<L.LayerGroup>(null);
@@ -45,23 +47,23 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track }: Pro
     layer.current = g;
     const s = { lineJoin: 'round', lineCap: 'round', interactive: false } as const;
     if (track) {
-      L.polyline(line, { ...s, color: '#a5a1b2', weight: 4, opacity: 0.55 }).addTo(g);
+      L.polyline(line, { ...s, color: DIM, weight: 4, opacity: 0.55 }).addTo(g);
       const real = track.map((x) => x.pts.map((p): [number, number] => [p[0], p[1]]));
       L.polyline(real, { ...s, color: VIOLET, weight: 16, opacity: 0.28 }).addTo(g);
-      L.polyline(real, { ...s, color: '#0b0b0f', weight: 8, opacity: 0.9 }).addTo(g);
+      L.polyline(real, { ...s, color: BG, weight: 8, opacity: 0.9 }).addTo(g);
       L.polyline(real, { ...s, color: VIOLET, weight: 5 }).addTo(g);
-      for (const x of track) if (x.bridge) L.polyline(x.bridge, { ...s, color: '#fff', weight: 4, dashArray: '1 8' }).addTo(g);
+      for (const x of track) if (x.bridge) L.polyline(x.bridge, { ...s, color: INK, weight: 4, dashArray: '1 8' }).addTo(g);
       const ends = [real[0]?.[0], real.at(-1)?.at(-1)];
       ends.forEach((p, i) => p && L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: `end ${i ? 'stop' : ''}`, iconSize: [18, 18] }) }).addTo(g));
       m.invalidateSize(); fit(); setFree(false);
       return;
     }
     L.polyline(line, { ...s, color: VIOLET, weight: 16, opacity: 0.28 }).addTo(g);
-    L.polyline(line, { ...s, color: '#0b0b0f', weight: 8, opacity: 0.9 }).addTo(g);
+    L.polyline(line, { ...s, color: BG, weight: 8, opacity: 0.9 }).addTo(g);
     L.polyline(line, { ...s, color: VIOLET, weight: 5 }).addTo(g);
-    past.current = L.polyline([], { ...s, color: '#8d8a99', weight: 5 }).addTo(g);
+    past.current = L.polyline([], { ...s, color: DIM, weight: 5 }).addTo(g);
     if (origin && dist(origin.lat, origin.lon, line[0][0], line[0][1]) > 4) {
-      L.polyline([[origin.lat, origin.lon], line[0]], { ...s, color: '#fff', weight: 3, dashArray: '1 7' }).addTo(g);
+      L.polyline([[origin.lat, origin.lon], line[0]], { ...s, color: INK, weight: 3, dashArray: '1 7' }).addTo(g);
     }
     // Direction arrows and kilometre marks
     let total = 0;
@@ -109,9 +111,9 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track }: Pro
 
   return (
     <div className="map">
-      <div ref={box} className="map-box" role="application" aria-label="Carte du parcours" />
-      {!tiles && <p className="map-note">Fond de carte indisponible. Le tracé reste exact.</p>}
-      {free && <button className="round recenter" aria-label="Recentrer la carte" onClick={() => { setFree(false); if (!follow) fit(true); }}><Icon name="center" /></button>}
+      <div ref={box} className="map-box" role="application" aria-label={text.map.label} />
+      {!tiles && <p className="map-note">{text.map.offline}</p>}
+      {free && <button className="round recenter" aria-label={text.map.center} onClick={() => { setFree(false); if (!follow) fit(true); }}><Icon name="center" /></button>}
     </div>
   );
 }

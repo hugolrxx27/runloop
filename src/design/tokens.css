@@ -1,0 +1,16 @@
+/* RUNLOOP design system. Colours, sizes and radii exist only here: a test refuses literals anywhere else. */
+:root{color-scheme:dark;
+  /* Surfaces */
+  --bg:#0b0a10;--bg-2:#121018;--card:#191720;--raise:#262330;--line:#2a2735;--line-2:#474254;--veil:#0b0a10e6;--scrim:#000000aa;--black:#000000;
+  /* Text. --on is the text on violet, light and red fills: white on violet would only reach 3.75:1. */
+  --ink:#f6f3fa;--dim:#a29baf;--on:#0b0a10;
+  /* Violet is kept for the main action, the active item and the route. */
+  --neon:#aa4bfa;--lite:#c77aff;--tint:#321c4a;--glow:#aa4bfa66;
+  /* States. Amber (doubtful GPS) and blue (runner on the map) complete the brand palette. */
+  --ok:#40dfa0;--bad:#ff5b70;--warn:#ffb648;--warn-bg:#553005;--me:#3fa2ff;--me-halo:#3fa2ff44;
+  /* Type */
+  --cond:'Barlow Condensed','Avenir Next Condensed',sans-serif;--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
+  --t-xs:12px;--t-s:14px;--t-m:16px;--t-l:18px;--t-xl:22px;--t-2xl:28px;--t-3xl:36px;--t-4xl:48px;--t-5xl:60px;
+  /* Radii */
+  --r-s:8px;--r-m:14px;--r-l:20px;--r-xl:26px;
+  --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}

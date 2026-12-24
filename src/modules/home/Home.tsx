@@ -1,0 +1,126 @@
+import { useState } from 'react';
+import { Icon } from '../../design/icons';
+import { Logo } from '../../design/Logo';
+import { Sheet } from '../../design/Sheet';
+import { locale, t, unit } from '../../i18n';
+import type { SavedRoute, StoredRun } from '../../lib/db';
+import { clock, day, far, farLabel, km as show, kmLabel, metres, paceOf, parseKm, unitMetres } from '../../lib/format';
+import { dist } from '../../lib/geo';
+import { lastFix, type Fix, type useGps } from '../../lib/gps';
+import { isIos, standalone } from '../../lib/platform';
+import { firstDay, weekOf } from '../../lib/stats';
+import { Thumb } from '../routes/RouteMap';
+
+const PRESETS = { km: [2, 3, 5, 7, 10, 15], mi: [1, 2, 3, 4, 6, 10] };
+const LIMITS = { km: [1, 30], mi: [1, 18] };
+
+interface Props {
+  gps: ReturnType<typeof useGps>;
+  km: number; setKm: (v: number) => void;
+  goal: number; onGoal: () => void;
+  runs: StoredRun[]; routes: SavedRoute[];
+  onGenerate: (from?: Fix) => void; onLaunch: (r: SavedRoute) => void; onOpenRun: (r: StoredRun) => void; onProfile: () => void;
+}
+export function Home({ gps, km, setKm, goal, onGoal, runs, routes, onGenerate, onLaunch, onOpenRun, onProfile }: Props) {
+  const [sheet, setSheet] = useState<'distance' | 'start' | null>(null);
+  const [hint, setHint] = useState(isIos && !standalone && !localStorage.getItem('runloop.hint'));
+  const k = unitMetres() / 1000, presets = PRESETS[unit], chosen = presets.find((p) => Math.abs(p * k - km) < 0.01);
+  const fix = gps.fix ?? lastFix(), last = runs[0];
+  const near = routes.filter((r) => !fix || dist(r.line[0][0], r.line[0][1], fix.lat, fix.lon) < 1500)
+    .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.at - a.at).slice(0, 4);
+
+  const week = <Week key="week" runs={runs} goal={goal} onGoal={onGoal} />;
+  const maker = (
+    <section className="card maker" key="maker">
+      <GpsLine gps={gps} onUseLast={onGenerate} />
+      <h2>{t.home.distance}<span>{unit}</span></h2>
+      <div className="chips" role="radiogroup" aria-label={t.home.distances}>
+        {presets.map((p) => <button key={p} role="radio" aria-checked={p === chosen} aria-label={`${p} ${unit}`} onClick={() => setKm(p * k)}>{p}</button>)}
+        <button role="radio" aria-checked={!chosen} aria-label={chosen ? t.home.other : `${t.home.other}, ${farLabel(km * 1000)}`} className="other" onClick={() => setSheet('distance')}>{chosen ? <small>{t.home.more}</small> : kmLabel(km * 1000)}</button>
+      </div>
+      <button className="primary" onClick={() => onGenerate()}>{t.home.generate}</button>
+    </section>
+  );
+  return (
+    <main className="screen home">
+      <header><Logo /><button className="round" onClick={onProfile} aria-label={t.home.profile}><Icon name="user" /></button></header>
+      <h1>{t.home.title}</h1>
+      {/* A newcomer sees what the app does first; a regular sees the week first. */}
+      {runs.length ? [week, maker] : [maker, week]}
+      <button className="second" onClick={() => setSheet('start')}><Icon name="play" size={20} />{t.home.start}</button>
+      {last && (
+        <button className="card last" onClick={() => onOpenRun(last)}>
+          <Thumb line={last.track.flatMap((s) => s.pts.map((p): [number, number] => [p[0], p[1]]))} />
+          <span><small>{t.home.last} · {day(last.at, last.tz)}</small><b>{show(last.distance)}<i>{unit}</i></b><small className="fig">{clock(last.duration)} · {paceOf(last.duration ? last.distance / last.duration : null)} /{unit}</small></span>
+        </button>
+      )}
+      {hint && (
+        <aside className="card install">
+          <Icon name="share" /><p><strong>{t.home.install}</strong>{t.home.installText}</p>
+          <button className="round" aria-label={t.home.hideInstall} onClick={() => { localStorage.setItem('runloop.hint', '1'); setHint(false); }}><Icon name="close" size={20} /></button>
+        </aside>
+      )}
+      {sheet === 'distance' && <Distance km={km} setKm={setKm} preset={!!chosen} onClose={() => setSheet(null)} />}
+      {sheet === 'start' && (
+        <Sheet title={t.home.startTitle} onClose={() => setSheet(null)}>
+          <p>{near.length ? t.home.startText : t.home.startEmpty}</p>
+          {near.length > 0 && <div className="menu routes">{near.map((r) => <button key={r.id} onClick={() => { setSheet(null); onLaunch(r); }}><Thumb line={r.line} /><span><b>{far(r.distance)}</b>{r.favorite ? t.library.fav : day(r.at)}</span><Icon name="play" /></button>)}</div>}
+          <button className={near.length ? 'second' : 'primary'} onClick={() => { setSheet(null); onGenerate(); }}>{t.home.generate} · {farLabel(km * 1000)}</button>
+        </Sheet>
+      )}
+    </main>
+  );
+}
+
+function GpsLine({ gps: { status, fix, refresh }, onUseLast }: { gps: Props['gps']; onUseLast: (f: Fix) => void }) {
+  const rough = status === 'ok' && !!fix && fix.accuracy > 100, kind = rough ? 'rough' : status, m = fix ? Math.round(fix.accuracy) : 0;
+  const text = kind === 'ok' ? (fix ? t.gps.precise(m) : '') : kind === 'rough' ? t.gps.roughText(m) : kind === 'denied' ? (!isIos ? t.gps.deniedOther : standalone ? t.gps.deniedApp : t.gps.denied[1]) : t.gps[kind][1];
+  const last = status !== 'ok' && status !== 'searching' ? lastFix() : null;
+  return (
+    <div className={`gps ${kind}`} aria-live="polite">
+      <span className="led" />
+      <div><strong>{t.gps[kind][0]}</strong><small>{text}</small></div>
+      <button className="round" onClick={() => refresh().catch(() => {})} disabled={status === 'searching'} aria-label={t.home.refresh}><span className={status === 'searching' ? 'spin' : ''}><Icon name="refresh" size={20} /></span></button>
+      {last && <button className="link" onClick={() => onUseLast(last)}>{t.home.lastPosition}</button>}
+    </div>
+  );
+}
+
+function Distance({ km, setKm, preset, onClose }: { km: number; setKm: (v: number) => void; preset: boolean; onClose: () => void }) {
+  const [text, setText] = useState(preset ? '' : kmLabel(km * 1000));
+  const [min, max] = LIMITS[unit], n = text ? parseKm(text) : null, ok = n !== null && n >= min && n <= max;
+  const use = () => { if (ok) { setKm((n * unitMetres()) / 1000); onClose(); } };
+  return (
+    <Sheet title={t.home.other} onClose={onClose}>
+      <label className="custom">
+        <input autoFocus inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={t.home.other} placeholder={`4${t.decimal}5`} value={text} maxLength={5} onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, ''))} onKeyDown={(e) => e.key === 'Enter' && use()} />
+        <span>{unit}</span>
+      </label>
+      <p className={text && !ok ? 'err' : ''}>{t.home.range(String(min), String(max), unit)}</p>
+      <button className="primary" disabled={!ok} onClick={use}>{t.home.use}</button>
+    </Sheet>
+  );
+}
+
+export function Week({ runs, goal, onGoal }: { runs: StoredRun[]; goal: number; onGoal: () => void }) {
+  const w = weekOf(runs, Date.now(), firstDay(locale)), pct = goal ? Math.min(100, (w.metres / goal) * 100) : 0;
+  return (
+    <button className="card week" onClick={onGoal} aria-label={`${t.week.title} : ${far(w.metres, 1)}, ${t.week.outings(w.count)}. ${t.week.edit}`}>
+      <span className="row"><small>{t.week.title}</small><small>{t.week.outings(w.count)}</small></span>
+      <span className="row"><b>{show(w.metres, 1)}<i>{unit}</i></b>{goal ? <small className={pct >= 100 ? 'good' : ''}>{pct >= 100 ? t.week.done : t.week.goal(farLabel(goal))}</small> : <small className="cta-text">{t.week.set}</small>}</span>
+      {goal > 0 && <span className="bar"><i style={{ width: `${pct}%` }} /></span>}
+    </button>
+  );
+}
+
+export function GoalSheet({ goal, setGoal, onClose }: { goal: number; setGoal: (m: number) => void; onClose: () => void }) {
+  const u = unitMetres(), [n, setN] = useState(goal ? Math.max(1, Math.round(goal / u)) : 10);
+  const step = (d: number) => setN((v) => Math.min(200, Math.max(1, v + d * (v + Math.min(d, 0) >= 20 ? 5 : 1))));
+  return (
+    <Sheet title={t.week.edit} onClose={onClose}>
+      <div className="stepper"><button className="round" aria-label={t.week.less} onClick={() => step(-1)}>−</button><p className="big">{n}<span>{unit}</span></p><button className="round" aria-label={t.week.moreKm} onClick={() => step(1)}>+</button></div>
+      <button className="primary" onClick={() => { setGoal(n * u); onClose(); }}>{t.week.save}</button>
+      {goal > 0 && <button className="second" onClick={() => { setGoal(0); onClose(); }}>{t.week.none}</button>}
+    </Sheet>
+  );
+}

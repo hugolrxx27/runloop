@@ -5,6 +5,9 @@ import type { SavedRun } from './tracker';
 
 export interface SavedRoute extends Loop { id: string; at: number; target: number; favorite: boolean; runs: number; /** Received from someone else */ shared?: boolean }
 
+/** The outing plus the time zone it was run in, so its date reads the same after a journey. */
+export type StoredRun = SavedRun & { tz?: string };
+
 let opened: Promise<IDBDatabase> | null = null;
 function open(): Promise<IDBDatabase> {
   opened ??= new Promise<IDBDatabase>((resolve, reject) => {
@@ -42,8 +45,8 @@ export const routes = {
 
 /** Real outings: never trimmed automatically. */
 export const runs = {
-  all: async () => (await tx<SavedRun[]>('runs', 'readonly', (s) => s.getAll())).sort((a, b) => b.at - a.at),
-  put: (r: SavedRun) => tx('runs', 'readwrite', (s) => s.put(r)),
+  all: async () => (await tx<StoredRun[]>('runs', 'readonly', (s) => s.getAll())).sort((a, b) => b.at - a.at),
+  put: (r: StoredRun) => tx('runs', 'readwrite', (s) => s.put(r)),
   remove: (id: string) => tx('runs', 'readwrite', (s) => s.delete(id)),
 };
 

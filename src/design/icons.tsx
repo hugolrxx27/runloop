@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 const P: Record<string, ReactNode> = {
   home: <path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z" />,
   list: <><circle cx="6" cy="18" r="2" /><circle cx="18" cy="6" r="2" /><path d="M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" /></>,
+  user: <><circle cx="12" cy="8.500" r="3.500" /><path d="M5 19.500c.8-3.600 3.500-5.500 7-5.500s6.200 1.900 7 5.500" /></>,
   back: <path d="m14.5 5-7 7 7 7" />,
   refresh: <><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4" /><path d="M19.5 3.5v4h-4" /></>,
   pin: <><path d="M12 21s7-6 7-11.2A7 7 0 0 0 5 9.800C5 15 12 21 12 21z" /><circle cx="12" cy="9.800" r="2.400" /></>,
