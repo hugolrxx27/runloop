@@ -66,6 +66,10 @@ describe('IA', () => {
     expect(call).not.toHaveBeenCalled(); expect(p).toMatchObject({ text: fr.coach.say.pain, facts: { limits: 'J’ai mal au tibia' } }); expect(p.ai).toBeUndefined();
   });
   it('ne retient pas ce que l’IA invente', () => {
+    const kept = ctx({ facts: { goal: '5k', level: 'new' } });
+    expect(check({ reply: 'ok', facts: { goal: 'regular', limits: '', age: 34 } }, kept, 'plutôt tranquille et rien à signaler côté santé, j’ai 34 ans')!.facts).toEqual({ limits: '', age: 34 });
+    expect(check({ reply: 'ok', facts: { limits: '' } }, kept, 'aucune idée de mon allure')!.facts).toEqual({}); expect(check({ reply: 'ok', facts: { goal: '10k' } }, kept, 'Je veux passer de 5 à 10 km')!.facts).toEqual({ goal: '10k' });
+    const early = check({ reply: 'Quels jours ?', action: { type: 'plan' } }, kept)!; expect(early.text).toBe('Quels jours ?'); expect(early.card).toBeUndefined();
     const made = { reply: 'ok', facts: { goal: '5k', level: 'new', longestKm: 5, paceSecondsPerKm: 300, days: [1, 3], maxMinutes: 60, gentleOnly: true, limits: 'genou', age: 30 } };
     expect(check(made, ctx({ facts: { goal: '10k', level: 'some' } }), 'Merci, à bientôt')!.facts).toEqual({});
     expect(check(made, ctx(), 'Je veux courir mon premier 5 km')!.facts).toEqual({ goal: '5k', level: 'new' }); expect(check(made, ctx(), 'j’ai 30 ans, le lundi et le jeudi')!.facts).toMatchObject({ age: 30, days: [1, 4] });

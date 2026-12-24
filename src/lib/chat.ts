@@ -169,7 +169,7 @@ const plain = (s: string) => s.replace(/\*\*|__|`/g, '').replace(/^#+ */gm, '').
 /** Models invent: a fact only counts when the runner's own words carry it. */
 function grounded(f: Facts, words: string, known: Facts): Facts {
   const s = norm(words), nums = [...s.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(',', '.'))), out: Facts = {}, said = (v: number) => nums.some((n) => Math.abs(n - v) < 0.06);
-  if (f.goal && (goalIn(s) || !known.goal)) out.goal = goalIn(s) ?? f.goal;
+  if (f.goal && (!known.goal || (goalIn(s) === f.goal && has(s, 'objectif', 'prefere', 'plutot (un|le|preparer|viser|courir)', 'veux', 'voudrais', 'aimerais', 'changer', 'preparer', 'viser', 'passer', 'goal', 'want', 'like to', 'prepare', 'train', 'switch')))) out.goal = goalIn(s) ?? f.goal;
   if (f.level && (read('level', words) || !known.level)) out.level = read('level', words)?.level ?? f.level;
   const race = { '5k': 5, '10k': 10, half: 21, marathon: 42 }[goalIn(s) as string] ?? 0; // naming a goal is not having run it
   if (f.longest !== undefined && (!race || Math.abs(f.longest / 1000 - race) > 1.2) && (said(f.longest / 1000) || said(f.longest / 1609.344))) out.longest = f.longest;
@@ -177,7 +177,7 @@ function grounded(f: Facts, words: string, known: Facts): Facts {
   const d = daysIn(s); if (f.days && d) out.days = d;
   if (f.max !== undefined && (said(f.max) || /\d ?h/.test(s) || has(s, 'heure', 'hour'))) out.max = f.max;
   if (f.soft !== undefined && read('soft', words)) out.soft = f.soft;
-  if (f.limits !== undefined && (f.limits ? norm(f.limits).split(' ').some((w) => w.length > 3 && s.includes(w)) : no(s) || has(s, 'rien', 'aucun', 'nothing', 'pas de ', 'no '))) out.limits = f.limits;
+  if (f.limits !== undefined && (f.limits ? norm(f.limits).split(' ').some((w) => w.length > 3 && s.includes(w)) : (no(s) && s.length < 25) || /(rien|aucun|aucune|pas de|pas d|sans|nothing|no|not any|zero|ras)[^.,;]{0,24}(signal|douleur|bless|probleme|souci|contrainte|gene|sante|report|pain|injur|issue|problem|limit)/.test(s) || /rien a signaler|\bras\b/.test(s))) out.limits = f.limits;
   if (f.age !== undefined && (f.age ? said(f.age) : dunno(s))) out.age = f.age;
   return out;
 }
@@ -197,7 +197,7 @@ export function check(raw: unknown, c: Context, words = ''): Reply | null {
   facts = grounded(facts, words, c.facts);
   const all = { ...c, facts: { ...c.facts, ...facts } }, a = o.action, out: Reply = { ai: true, text: plain(o.reply).slice(0, 2500), facts, chips: Array.isArray(o.chips) ? o.chips.filter((v): v is string => typeof v === 'string' && !!v.trim() && v.length <= 34).slice(0, 4) : undefined };
   const today = iso(c.now), p = c.plan, day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '');
-  if (a?.type === 'plan') { const need = (['goal', 'level', 'days', 'max'] as const).find((k) => all.facts[k] === undefined); if (need) { out.text += `\n\n${t.coach.ask[need]}`; out.chips = t.coach.chips[need](unit); } else out.card = { type: 'plan', wishes: wishesOf({ ...all, facts: { soft: false, limits: '', ...all.facts } }).wishes }; }
+  if (a?.type === 'plan') { const need = (['goal', 'level', 'days', 'max', 'limits'] as const).find((k) => all.facts[k] === undefined); if (need) { if (!out.text.includes('?')) { out.text += `\n\n${t.coach.ask[need]}`; out.chips = t.coach.chips[need](unit); } } else out.card = { type: 'plan', wishes: wishesOf({ ...all, facts: { soft: false, limits: '', ...all.facts } }).wishes }; }
   else if (p && a?.type === 'lighten' && canLighten(p, c.now)) out.card = { type: 'change', op: { type: 'lighten' } };
   else if (p && a?.type === 'postpone') out.card = { type: 'change', op: { type: 'postpone', days: Math.round(n(a.days, 1, 28) ?? 7) } };
   else if (p && a?.type === 'move') { const s = p.sessions.find((q) => q.date === day(a.from) && !isDone(q)); if (s && slots(p, s, today).some((q) => q.date === day(a.to) && !q.tight)) out.card = { type: 'change', op: { type: 'move', id: s.id, to: day(a.to) } }; }
