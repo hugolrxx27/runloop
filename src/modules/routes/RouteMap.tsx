@@ -7,6 +7,7 @@ import type { Line } from '../../lib/signature';
 import type { Segment } from '../../lib/tracker';
 import { t as text } from '../../i18n';
 import { Icon } from '../../design/icons';
+import { notch } from '../../design/useUnder';
 import { addBasemap } from './basemap';
 import { calm, trace } from './trace';
 
@@ -45,9 +46,9 @@ const close = (m: L.Map) => { (m as unknown as { _animatingZoom: boolean })._ani
 
 export function RouteMap({ line, origin, me, follow, done = 0, pad, track, heading, ahead = 150, wide, onWide, others, onPick, label }: Props) {
   const box = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), layer = useRef<L.LayerGroup>(null);
-  const dot = useRef<L.Marker>(null), ring = useRef<L.Circle>(null), past = useRef<L.Polyline>(null), widths = useRef<[L.Polyline, number, number][]>([]);
+  const posts = useRef<[number, HTMLElement][]>([]), dot = useRef<L.Marker>(null), ring = useRef<L.Circle>(null), past = useRef<L.Polyline>(null), widths = useRef<[L.Polyline, number, number][]>([]);
   const [free, setFree] = useState(false), [tiles, setTiles] = useState(true);
-  const top = pad?.top ?? 70, bottom = pad?.bottom ?? 36;
+  const [safe] = useState(notch), top = (pad?.top ?? 70) + safe, bottom = pad?.bottom ?? 36;
 
   const resize = () => {
     const m = map.current; if (!m) return;
@@ -85,6 +86,7 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track, headi
     const m = map.current!;
     halt.current(); layer.current?.remove(); widths.current = []; box.current!.classList.remove('flow');
     const opening = first.current, marks: [number, HTMLElement?][] = [];
+    posts.current = [];
     const g = L.layerGroup().addTo(m), z = girth(m.getZoom());
     layer.current = g;
     const put = (pts: Line | Line[], className: string, k: number, plus = 0) => { const p = L.polyline(pts, { ...shape, className, weight: z * k + plus }).addTo(g); widths.current.push([p, k, plus]); return p; };
@@ -130,7 +132,7 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track, headi
         arrow += gap;
       }
       while (l && next * u <= d + l) {
-        if (total - next * u > 250) mark(at(next * u), next * u, `<span class="kmark">${next}</span>`, 24);
+        if (total - next * u > 250) { mark(at(next * u), next * u, `<span class="kmark">${next}</span>`, 24); const el = marks.at(-1)![1]; if (el) posts.current.push([next * u, el]); }
         next += every;
       }
       d += l;
@@ -158,6 +160,7 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track, headi
       pts.push([a + (c - a) * f, b + (e - b) * f]); d += l;
     }
     past.current.setLatLngs(done > 0 ? pts : []);
+    for (const [at, el] of posts.current) el.classList.toggle('behind', done >= at);
   }, [done, line]);
 
   useEffect(() => {
@@ -184,22 +187,23 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track, headi
 }
 
 /** The runner sits in the clear part of the picture, above the title. */
-const above = (m: L.Map | null, at: { lat: number; lon: number }) => { m?.setView([at.lat, at.lon], m.getZoom(), { animate: false }).panBy([0, m.getSize().y * 0.13], { animate: false }); };
+const above = (m: L.Map | null, at: { lat: number; lon: number }, y: number) => { m?.setView([at.lat, at.lon], m.getZoom(), { animate: false }).panBy([0, m.getSize().y / 2 - y], { animate: false }); };
 
 /** The runner's own last loop is drawn once per opening, as the opening scene leaves. */
 let drawn = false;
 export function Around({ at, line }: { at: { lat: number; lon: number; accuracy?: number }; line?: Line }) {
-  const box = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), dot = useRef<L.Marker>(null);
+  const box = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), dot = useRef<L.Marker>(null), eye = useRef(0);
   useEffect(() => {
     let off = () => {}, stop = () => {};
     const m = L.map(box.current!, { zoomControl: false, attributionControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, center: [at.lat, at.lon], zoom: 14.5, zoomSnap: 0.25, maxZoom: 19 });
     L.control.attribution({ prefix: false, position: 'bottomright' }).addTo(m);
     map.current = m; addBasemap(m, () => map.current === m, () => {});
-    if (!line) above(m, at);
-    if (line) {
-      // The loop stays above the words, where the screen is tall enough for both.
-      const h = m.getSize().y, words = document.querySelector<HTMLElement>('.home>.gps')?.offsetTop ?? 0;
-      m.fitBounds(L.latLngBounds(line), { paddingTopLeft: [30, words > 170 ? 84 : 96], paddingBottomRight: [30, words > 170 ? Math.max(h * 0.45, h - words + 22) : h * 0.45], animate: false });
+    // The clear strip of the picture: under the header, over the credit and the position line.
+    const h = m.getSize().y, foot = (document.querySelector<HTMLElement>('.home>.gps')?.offsetTop ?? h * 0.62) - 24, head = notch() + 70, room = foot - head;
+    eye.current = Math.max(notch() + 30, (head + foot) / 2); box.current!.style.setProperty('--foot', `${foot}px`);
+    if (!line || room < 90) above(m, at, eye.current);
+    else {
+      m.fitBounds(L.latLngBounds(line), { paddingTopLeft: [34, head + 12], paddingBottomRight: [34, h - foot + 12], animate: false });
       const lines: L.Polyline[] = [];
       for (const [className, weight] of [['l-halo', 15], ['l-edge', 9], ['l-body', 4.5], ['l-core', 1.4]] as const) lines.push(L.polyline(line, { ...shape, className, weight }).addTo(m));
       const show = () => { drawn = true; stop = trace(m, lines, [line], [], 1500, 250); };
@@ -208,7 +212,7 @@ export function Around({ at, line }: { at: { lat: number; lon: number; accuracy?
     dot.current = L.marker([at.lat, at.lon], { ...still, icon: L.divIcon({ className: 'me', iconSize: [22, 22], html: '' }) }).addTo(m);
     return () => { off(); stop(); close(m); map.current = null; };
   }, []);
-  useEffect(() => { if (!line) above(map.current, at); dot.current?.setLatLng([at.lat, at.lon]); }, [at.lat, at.lon]);
+  useEffect(() => { if (!line) above(map.current, at, eye.current); dot.current?.setLatLng([at.lat, at.lon]); }, [at.lat, at.lon]);
   return <div className="around" aria-hidden><div ref={box} className="map-box" /></div>;
 }
 

@@ -25,7 +25,7 @@
   /* Motion */
   --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.45,.5,1);
   /* Height hidden by a floating panel, set by the map while it runs; then by the phone's keyboard. */
-  --under:36px;--keys:0px;
+  --under:36px;--keys:0px;--foot:62%;
   --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 :root[data-theme=dark]{color-scheme:dark;
   --bg:#15131c;--card:#1f1c29;--pick:#4a435c;--raise:#2d2939;--line:#2e2a3a;--line-2:#4c465c;--veil:#2b2738f5;--mist:#15131c80;--clear:#15131c00;--scrim:#000000aa;--black:#000000;

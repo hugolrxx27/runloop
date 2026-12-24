@@ -24,7 +24,9 @@ export const pace = (secPerKm: number) => { const s = (secPerKm * unitMetres()) 
 export const paceOf = (mps: number | null) => (mps && mps > 0.4 ? pace(1000 / mps) : '–:––');
 export const speed = (mps: number | null) => (mps === null ? '–' : num((mps * 3600) / unitMetres(), 1));
 export const speedUnit = () => (unit === 'mi' ? 'mph' : 'km/h');
-export const day = (at: number, timeZone?: string) => new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone });
+/** French says « 1er avril ». */
+export const first = (s: string) => (locale.startsWith('fr') ? s.replace(/(^|\s)1(?=\s)/, '$11er') : s);
+export const day = (at: number, timeZone?: string) => first(new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone }));
 export const time = (at: number, timeZone?: string) => new Date(at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone });
 export const parseKm = (s: string): number | null => {
   const v = Number(s.trim().replace(',', '.').replace(/\s*(km|mi)$/i, ''));

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../design/icons';
 import { Lap } from '../../design/Lap';
 import { ConfirmDelete } from '../../design/Sheet';
+import { useScroll } from '../../design/useScroll';
 import { t, unit } from '../../i18n';
 import type { SavedRoute, StoredRun } from '../../lib/db';
 import { clock, day, far, km, paceOf, time } from '../../lib/format';
@@ -9,18 +10,22 @@ import { records } from '../../lib/stats';
 import { Week } from '../home/Home';
 import { Thumb } from '../routes/RouteMap';
 import { SPANS, spanName as name } from '../tracker/Insight';
+import { Month } from './Month';
 import { Badges, MyTarget, Trends } from './Trends';
 
+const SOME = 6;
+let unfolded = false;
 interface Props { runs: StoredRun[]; goal: number; onGoal: () => void; onOpen: (r: StoredRun) => void; onDelete: (r: StoredRun) => void; onRun: (r: SavedRoute) => void; onHome: () => void }
 export function Progress({ runs, goal, onGoal, onOpen, onDelete, onRun, onHome }: Props) {
-  const [ask, setAsk] = useState<StoredRun | null>(null);
+  const [ask, setAsk] = useState<StoredRun | null>(null), [full, setFull] = useState(unfolded);
   const all = useMemo(() => records(runs, SPANS()), [runs, unit]);
   const open = (id: string) => onOpen(runs.find((r) => r.id === id)!);
   return (
-    <main className="screen library">
+    <main className="screen library" ref={useScroll<HTMLElement>('progress')}>
       <header><h1>{t.progress.title}</h1></header>
       <Week runs={runs} goal={goal} onGoal={onGoal} hero />
       <MyTarget runs={runs} />
+      {runs.length > 0 && <Month runs={runs} onOpen={onOpen} />}
       {runs.length > 0 && <Trends runs={runs} />}
       {runs.length > 0 && <>
         <h2>{t.progress.total}</h2>
@@ -35,7 +40,7 @@ export function Progress({ runs, goal, onGoal, onOpen, onDelete, onRun, onHome }
       </>}
       <h2>{t.progress.runs}</h2>
       {!runs.length && <div className="card empty"><Lap /><p>{t.progress.empty}</p><button className="primary" onClick={onHome}>{t.library.generate}</button></div>}
-      <ul className="outings">{runs.map((r) => (
+      <ul className="outings">{(full ? runs : runs.slice(0, SOME)).map((r) => (
         <li key={r.id} className="card run-item">
           <button className="open" onClick={() => onOpen(r)} aria-label={t.progress.open(far(r.distance))}>
             <Thumb line={r.track.flatMap((s) => s.pts.map((p): [number, number] => [p[0], p[1]]))} />
@@ -46,6 +51,7 @@ export function Progress({ runs, goal, onGoal, onOpen, onDelete, onRun, onHome }
             <button onClick={() => setAsk(r)} aria-label={t.library.remove}><Icon name="trash" /></button>
           </div>
         </li>))}</ul>
+      {!full && runs.length > SOME && <button className="second more" onClick={() => { unfolded = true; setFull(true); }}>{t.progress.more(runs.length)}</button>}
       {ask && <ConfirmDelete what={t.progress.theRun(far(ask.distance))} onYes={() => onDelete(ask)} onClose={() => setAsk(null)} />}
     </main>
   );

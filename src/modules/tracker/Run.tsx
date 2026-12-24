@@ -49,7 +49,7 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
   const [gps, setGps] = useState<'wait' | 'ok' | 'weak' | 'lost' | 'denied'>('wait');
   const [quit, setQuit] = useState(false), [big, setBig] = useState(localStorage.getItem('runloop.view') === 'big'), [pocket, setPocket] = useState(false);
   const [mute, setMute] = useState(!!localStorage.getItem('runloop.mute')), [awake, setAwake] = useState(true), [notice, setNotice] = useState('');
-  const told = useRef(new Set<string>()), ended = useRef(false), kmSaid = useRef(Math.floor(t.metres / unitMetres()));
+  const told = useRef(new Set<string>()), ended = useRef(false), halfway = useRef<boolean | null>(null), kmSaid = useRef(Math.floor(t.metres / unitMetres()));
 
   const keep = useCallback(() => {
     if (ended.current || t.started === null) return;
@@ -110,6 +110,8 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
         const street = n.street && n.turn !== 'finish' ? `, ${place(n.street)}` : '';
         say(at === 35 ? `${text.turns[n.turn]}${street}` : text.say.ahead(unit === 'mi' ? Math.round((left * 3.28084) / 50) * 50 : Math.round(left / 10) * 10, unit === 'mi', `${text.turns[n.turn].toLowerCase()}${street}`));
       }
+      if (halfway.current === null) halfway.current = along > route.distance / 2;
+      if (!halfway.current && !off && along >= route.distance / 2) { halfway.current = true; say(text.say.half(km(t.remaining, 1), unit === 'mi'), false); }
       const k = Math.floor(t.metres / unitMetres());
       if (k > kmSaid.current) { kmSaid.current = k; const v = Math.round((t.active(now) / t.metres) * unitMetres()); say(text.say.split(k, unit === 'mi', Math.floor(v / 60), v % 60), false); }
     };
@@ -139,7 +141,7 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
   // Recomputed only when a new point is measured, and only where it is shown: the GPS never waits for a drawing.
   const pts = t.segments.reduce((n, s) => n + s.pts.length, 0), shown = mode === 'stats' || chart;
   const perf = useMemo(() => !shown ? null : { series: paceSeries(t.segments, t.metres), best: bestPace(t.segments, t.metres >= 1000 ? 500 : 200), splits: splitsBy({ track: t.segments, distance: t.metres, duration: t.active(Date.now()), splits: splits(t.segments, t.metres, t.active(Date.now())) }, unitMetres()) }, [t, pts, shown]);
-  const panel = useRef<HTMLDivElement>(null), under = useUnder(panel), pad = useMemo(() => ({ top: 110, bottom: under + 68 }), [under]);
+  const panel = useRef<HTMLDivElement>(null), under = useUnder(panel), pad = useMemo(() => ({ top: innerHeight > 700 ? 136 : 106, bottom: under + 68 }), [under]);
   // The coach's session, read from the same clock as the run. It never touches the measurement.
   const plan = useMemo(() => session && steps(session), [session]), step = plan && stepAt(plan, sec), cued = useRef(-1), index = !plan || t.started === null ? -1 : step ? step.i : plan.length;
   useEffect(() => {
@@ -153,7 +155,7 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
   const goal = farLabel(Math.round(route.target / 10) * 10);
 
   return (
-    <main className={`screen run ${digits ? 'big-view' : ''} mode-${mode}`}>
+    <main className={`screen run ${digits ? 'big-view' : ''} mode-${mode} ${t.paused ? 'held' : ''}`}>
       <div className={`banner ${warn ? 'warn' : ''}`} aria-live="polite">
         <span className="turn"><Icon name={ic} size={44} rotate={rot} /></span>
         <div>{t.paused ? <><b>{text.run.paused[0]}</b><small>{text.run.paused[1]}</small></>
@@ -188,14 +190,14 @@ export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resu
           </dl>
           <h2>{text.recap.splits(unit)}</h2>
           {perf.splits.length ? <Splits list={perf.splits} /> : <p className="soft">{text.run.noSplit(unit)}</p>}
+          {!awake && <p className="note">{text.run.noLock}</p>}
         </div>}
         <div className="stats">
           <div className="main dist"><b><Figure>{km(t.metres)}</Figure><u>{unit}</u></b><small className="sr">{text.run.covered(unit)}</small></div>
           <div className="main"><b>{clock(sec)}</b><small>{text.run.clock}</small></div>
           {mode === 'run' && <button className="main" aria-label={`${avgFirst ? text.run.paceAvg : text.run.paceNow} ${paceOf(shownPace)}. ${text.run.swap}`} onClick={() => { localStorage.setItem('runloop.pacemode', avgFirst ? 'now' : 'avg'); setAvgFirst(!avgFirst); }}><b>{paceOf(shownPace)}</b><small>{avgFirst ? text.run.paceAvg : text.run.paceNow} /{unit}<Icon name="swap" size={14} /></small></button>}
         </div>
-        {notice ? <p className="note" role="status">{notice}</p>
-          : !awake ? <p className="note">{text.run.noLock}</p> : null}
+        {notice ? <p className="note" role="status">{notice}</p> : mode !== 'stats' && !awake ? <p className="note">{text.run.noLock}</p> : null}
         <div className="ctl">
           <button onClick={() => setPocket(true)} aria-label={text.run.pocket}><i><Icon name="lock" /></i>{text.run.pocketShort}</button>
           <button className={`main-btn ${t.paused ? 'go' : ''}`} onClick={toggle} disabled={t.started === null} aria-label={t.paused ? text.run.resume : text.run.pause}><Icon name={t.paused ? 'play' : 'pause'} size={36} /></button>

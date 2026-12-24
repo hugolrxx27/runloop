@@ -5,11 +5,11 @@ import { Segmented } from '../../design/Segmented';
 import { Sheet } from '../../design/Sheet';
 import { t } from '../../i18n';
 import { AI_URL, bring, guided, opText, planFor, store, think, type Card, type Context, type Facts, type Field, type Message, type Reply } from '../../lib/chat';
-import { adopt, apply, iso, progressOf, type Plan, type Session } from '../../lib/coach';
+import { adopt, apply, iso, nextOf, progressOf, total, type Plan, type Session } from '../../lib/coach';
 import type { StoredRun } from '../../lib/db';
-import { day, time } from '../../lib/format';
+import { day, duration, time } from '../../lib/format';
 import { Programme } from './Programme';
-import { SessionRow } from './SessionSheet';
+import { SessionRow, shortDay } from './SessionSheet';
 
 interface Props { plan: Plan | null; setPlan: (p: Plan | null) => void; runs: StoredRun[]; pace: number; onSession: (s: Session) => void; toast: (s: string) => void }
 export function Coach({ plan, setPlan, runs, pace, onSession, toast }: Props) {
@@ -76,12 +76,13 @@ function Chat({ plan, setPlan, runs, pace, onSession, toast }: Props) {
     const next = live.current.list.map((x) => (x.id === m.id ? { ...x, card: { ...c, state } as Card } : x)); live.current.list = next; setList(next);
   };
   const reset = () => { const first = said({ text: t.coach.hello, ask: 'goal', chips: t.coach.chips.goal('km') }); live.current = { ...live.current, list: [first], facts: {} }; setList([first]); setFacts({}); setWipe(false); setInfo(false); };
-  const many = last?.ask === 'days' && !last.ai, mode = t.coach.mode;
+  const many = last?.ask === 'days' && !last.ai, mode = t.coach.mode, up = nextOf(plan, iso(Date.now()));
 
   return (
     <>
       <button className="mode" onClick={() => setInfo(true)}><i className={ai ? 'led on' : 'led'} />{ai ? mode.ai : AI_URL && consent !== 'no' ? mode.use : AI_URL ? mode.off : mode.guided}<Icon name="next" size={14} /></button>
-      <div className="talk" role="log" aria-live="polite">
+      {up && <button className="up-next" onClick={() => onSession(up)}><Icon name="shoe" size={20} /><span><b>{up.date === iso(Date.now()) ? t.coach.plan.today : shortDay(up.date)}</b> · {t.coach.kinds[up.kind].name} · {duration(total(up))}</span><Icon name="next" size={16} /></button>}
+      <div className="talk" role="log" aria-live="polite" tabIndex={0} aria-label={t.coach.views.chat}>
         {list.map((m, i) => (
           <div key={m.id} className={`msg ${m.from === 'me' ? 'mine' : 'theirs'}`}>
             {(i === 0 || iso(m.at) !== iso(list[i - 1].at)) && <small className="date">{day(m.at)}</small>}
@@ -92,7 +93,7 @@ function Chat({ plan, setPlan, runs, pace, onSession, toast }: Props) {
             {m.card?.type === 'session' && <Linked plan={plan} id={m.card.id} onOpen={onSession} />}
           </div>
         ))}
-        {busy && <div className="msg theirs"><p className="words dots" role="status" aria-label={t.coach.thinking}><i /><i /><i /></p></div>}
+        {busy && <div className="msg theirs"><p className="words dots" role="status"><i /><i /><i /><small>{t.coach.thinking}</small></p></div>}
         {!busy && last?.from === 'coach' && !!last.chips?.length && <div className="hints">
           {last.chips.map((c) => <button key={c} aria-pressed={many ? days.includes(c) : undefined} onClick={() => (many ? setDays((d) => (d.includes(c) ? d.filter((x) => x !== c) : [...d, c])) : send(c))}>{c}</button>)}
           {many && days.length > 0 && <button className="ok" onClick={() => send(last.chips!.filter((c) => days.includes(c)).join(', '))}>{t.coach.confirm}</button>}
@@ -130,7 +131,7 @@ function PlanCard({ wishes: { wishes }, state, runs, pace, facts, plan, at, onPi
   return (
     <div className="offer plan-card">
       <h2>{t.coach.goals[p.goal]}</h2>
-      <p>{t.coach.card.weeks(weeks)} · {t.coach.card.perWeek(per)} · {t.coach.card.upTo(day(nextEnd(p)))}</p>
+      <p>{t.coach.card.weeks(weeks)} · {t.coach.card.perWeek(per)} · {t.coach.card.upTo(day(nextEnd(p)).replace(/ /g, '\u00a0'))}</p>
       <h3>{t.coach.card.first}</h3>
       {shown.map((s) => <SessionRow key={s.id} s={s} />)}
       <button className="primary" onClick={() => onPick('yes')}>{plan ? t.coach.card.replace : t.coach.card.add}</button>

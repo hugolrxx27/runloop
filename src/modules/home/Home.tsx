@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Effort } from '../../design/Effort';
 import { Figure } from '../../design/Figure';
 import { Icon } from '../../design/icons';
 import { Logo } from '../../design/Logo';
@@ -8,11 +9,12 @@ import type { SavedRoute, StoredRun } from '../../lib/db';
 import { clock, day, duration, far, farLabel, km as show, kmLabel, metres, pace as showPace, paceOf, parseKm, unitMetres } from '../../lib/format';
 import { dist } from '../../lib/geo';
 import { lastFix, type Fix, type useGps } from '../../lib/gps';
+import { useScroll } from '../../design/useScroll';
 import { isIos, standalone } from '../../lib/platform';
 import { WeekBars } from '../../design/WeekBars';
 import { daysOf, firstDay, weekOf } from '../../lib/stats';
 import { iso, total, type Session } from '../../lib/coach';
-import { shortDay } from '../coach/SessionSheet';
+import { EFFORT, shortDay } from '../coach/SessionSheet';
 import { MiniMap } from '../routes/MiniMap';
 import { Around, Thumb } from '../routes/RouteMap';
 
@@ -37,7 +39,7 @@ export function Home({ gps, km, setKm, pace, goal, onGoal, runs, routes, session
 
   const here = fix ? { lat: fix.lat, lon: fix.lon } : null, hour = new Date().getHours(), latest = near[0] ? [...near].sort((a, b) => b.at - a.at)[0].line : undefined;
   return (
-    <main className="screen home">
+    <main className="screen home" ref={useScroll<HTMLElement>('home')}>
       {here && <Around key={latest ? 'line' : 'map'} at={here} line={latest} />}
       <header><Logo /><button className="round" onClick={onProfile} aria-label={t.home.profile}><Icon name="user" /></button></header>
       <GpsLine gps={gps} onUseLast={onGenerate} />
@@ -52,7 +54,7 @@ export function Home({ gps, km, setKm, pace, goal, onGoal, runs, routes, session
         <button className="primary" onClick={() => onGenerate()}>{t.home.generate}</button>
         <button className="quiet" onClick={() => setSheet('start')}><Icon name="play" size={18} />{t.home.start}</button>
       </section>
-      {session && <button className="card tile today" onClick={() => onSession(session)}><i className="badge"><Icon name="shoe" /></i><span><small>{t.coach.name} · {session.date === iso(Date.now()) ? t.coach.plan.today : shortDay(session.date)}</small><b>{t.coach.kinds[session.kind].name}</b><small className="fig">{duration(total(session))}</small></span><Icon name="next" size={20} /></button>}
+      {session && <button className="card tile today" onClick={() => onSession(session)}><i className="badge"><Icon name="shoe" /></i><span><small>{t.coach.name} · {session.date === iso(Date.now()) ? t.coach.plan.today : shortDay(session.date)}</small><b>{t.coach.kinds[session.kind].name}</b><small className="fig">{duration(total(session))}</small></span><Effort level={EFFORT[session.kind]} /><Icon name="next" size={18} /></button>}
       <Week runs={runs} goal={goal} onGoal={onGoal} />
       {last && (
         <button className="card last" onClick={() => onOpenRun(last)}>

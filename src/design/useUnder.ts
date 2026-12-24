@@ -10,3 +10,8 @@ export function useUnder(ref: RefObject<HTMLElement | null>): number {
   }, [ref.current]);
   return h;
 }
+/** Height of the phone's own status area, in pixels: what is drawn under it cannot be read. */
+export function notch(): number {
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;height:var(--top)'; document.body.append(d);
+  const h = d.offsetHeight; d.remove(); return h;
+}

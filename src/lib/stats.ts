@@ -44,3 +44,10 @@ export function records<R extends SavedRun>(runs: R[], spans: number[]) {
   const top = (f: (r: R) => number) => runs.reduce<R | null>((a, r) => (!a || f(r) > f(a) ? r : a), null);
   return { over, farthest: top((r) => r.distance - r.estimated), longest: top((r) => r.duration) };
 }
+
+/** One calendar month, day by day. back: months before this one. lead: empty cells before the 1st. */
+export function monthOf<R extends Pick<SavedRun, 'at' | 'distance'>>(runs: R[], now: number, back = 0, first = 1) {
+  const n = new Date(now), y = n.getFullYear(), mo = n.getMonth() - back, from = new Date(y, mo, 1), size = new Date(y, mo + 1, 0).getDate();
+  const days = Array.from({ length: size }, (_, i) => { const at = new Date(y, mo, i + 1).getTime(), to = new Date(y, mo, i + 2).getTime(), list = runs.filter((r) => r.at >= at && r.at < to); return { at, runs: list, metres: list.reduce((s, r) => s + r.distance, 0) }; });
+  return { from: from.getTime(), lead: (from.getDay() - (first % 7) + 7) % 7, days, count: days.reduce((s, d) => s + d.runs.length, 0), metres: days.reduce((s, d) => s + d.metres, 0) };
+}

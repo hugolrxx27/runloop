@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type PointerEvent } from 'react';
 import { Icon } from '../../design/icons';
 import { Segmented } from '../../design/Segmented';
 import { Sheet } from '../../design/Sheet';
@@ -15,6 +15,7 @@ export function Trends({ runs }: { runs: StoredRun[] }) {
   const top = Math.max(1, ...now.map((b) => b.metres)), every = range === '30d' ? 7 : range === '3m' ? 3 : 1, pick = at === null ? null : now[at];
   const v = now.map((b) => (b.metres >= 500 ? (b.seconds / b.metres) * 1000 : null)), known = v.filter((p): p is number => p !== null), lo = Math.min(...known), hi = Math.max(...known), pad = Math.max(8, (hi - lo) * 0.15);
   const X = (i: number) => ((i + 0.5) / now.length) * 100, Y = (p: number) => ((p - lo + pad) / (hi - lo + 2 * pad)) * 100, dots = v.flatMap((p, i) => (p === null ? [] : [[X(i), Y(p)]]));
+  const read = (e: PointerEvent<HTMLElement>) => { const q = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(now.length - 1, Math.floor(((e.clientX - q.left) / q.width) * now.length)))); };
   return (
     <section className="card trends">
       <Segmented label={x.range} value={range} options={(['7d', '30d', '3m', '12m'] as Range[]).map((r) => [r, x.ranges[r]])} onChange={(r) => { setRange(r); setAt(null); }} />
@@ -23,7 +24,8 @@ export function Trends({ runs }: { runs: StoredRun[] }) {
       {!sum.runs ? <p className="soft">{x.noRun}</p> : <>
         <h2>{x.distance}</h2>
         <p className="read" aria-live="polite">{pick ? <><b>{far(pick.metres, 1)}</b> · {label(pick, range, true)}{v[at!] ? ` · ${pace(v[at!]!)} /${unit}` : ''}</> : x.hint}</p>
-        <div className="columns" key={range} onPointerMove={(e) => { if (!e.buttons && e.pointerType === 'mouse') return; const q = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(now.length - 1, Math.floor(((e.clientX - q.left) / q.width) * now.length)))); }} style={{ gridTemplateColumns: `repeat(${now.length},1fr)` }}>{now.map((b, i) => <button key={b.from} aria-label={`${label(b, range, true)} : ${far(b.metres, 1)}`} aria-pressed={at === i} onClick={() => setAt(i)}><i style={{ height: b.metres ? `${Math.max(4, (b.metres / top) * 100)}%` : undefined }} className={b.metres ? 'on' : ''} /><small>{i % every === 0 ? label(b, range) : ''}</small></button>)}</div>
+        <div className="columns" key={range} role="slider" tabIndex={0} aria-label={x.distance} aria-valuemin={1} aria-valuemax={now.length} aria-valuenow={(at ?? now.length - 1) + 1} aria-valuetext={((b) => `${label(b, range, true)} : ${far(b.metres, 1)}`)(now[at ?? now.length - 1])}
+          onKeyDown={(e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); setAt(Math.max(0, Math.min(now.length - 1, (at ?? now.length - 1) + d))); } }} onPointerDown={read} onPointerMove={(e) => { if (e.buttons || e.pointerType !== 'mouse') read(e); }} style={{ gridTemplateColumns: `repeat(${now.length},1fr)` }}>{now.map((b, i) => <span key={b.from} className={at === i ? 'picked' : ''}><i style={{ height: b.metres ? `${Math.max(4, (b.metres / top) * 100)}%` : undefined }} className={b.metres ? 'on' : ''} /><small>{i % every === 0 ? label(b, range) : ''}</small></span>)}</div>
         <h2>{x.evolution} /{unit}</h2>
         {known.length < 2 ? <p className="soft">{x.noPace}</p> : <><div className="evo"><small>{pace(lo)}</small><small>{hi - lo >= 1 ? pace(hi) : ''}</small><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={`M${dots.map((d) => d.map((n) => n.toFixed(2)).join(' ')).join('L')}`} vectorEffect="non-scaling-stroke" /></svg>{dots.map(([a, b]) => <i key={a} style={{ left: `${a}%`, top: `${b}%` }} />)}</div><p className="soft">{x.paceNote}</p></>}
       </>}
@@ -55,7 +57,7 @@ function Edit({ goal, u, onSave, onClose }: { goal: Target | null; u: number; on
 
 export function Badges({ runs }: { runs: StoredRun[] }) {
   const all = useMemo(() => badges(runs), [runs]), month = challenges(runs, Date.now()), x = t.badges;
-  const have = (b: { have: number; need: number }) => (b.need >= 1000 ? `${km(b.have, 1)} / ${km(b.need, b.need % 1000 || unit === 'mi' ? 1 : 0)} ${unit}` : `${b.have} / ${b.need}`);
+  const have = (b: { have: number; need: number }) => (b.need >= 1000 ? `${km(b.have < b.need ? Math.floor((b.have / unitMetres()) * 100) * unitMetres() / 100 : b.have, b.have > b.need * 0.95 ? 2 : 1)} / ${km(b.need, b.need % 1000 || unit === 'mi' ? 1 : 0)} ${unit}` : `${b.have} / ${b.need}`);
   return (
     <>
       <h2>{x.challenges}</h2>
