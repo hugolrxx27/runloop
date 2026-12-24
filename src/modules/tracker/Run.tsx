@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { SavedRoute } from '../../lib/db';
 import { place, t as text, unit } from '../../i18n';
-import { clock, far, farLabel, km, metres, paceOf, speed, speedUnit, unitMetres } from '../../lib/format';
+import { clock, far, farLabel, km, metres, pace, paceOf, speed, speedUnit, unitMetres } from '../../lib/format';
 import type { Step } from '../../lib/loops';
-import { Tracker, type SavedRun, type Snapshot } from '../../lib/tracker';
+import { bestPace, splits, Tracker, type SavedRun, type Snapshot } from '../../lib/tracker';
 import { Icon } from '../../design/icons';
 import { RouteMap } from '../routes/RouteMap';
+import { Segmented } from '../../design/Segmented';
 import { Sheet } from '../../design/Sheet';
+import { paceSeries } from '../../lib/pace';
+import { splitsBy } from '../../lib/stats';
+import { PaceChart } from './PaceChart';
+import { Splits } from './Splits';
 
+type Mode = 'run' | 'stats' | 'nav';
 export interface Live { route: SavedRoute; snap: Snapshot }
 const ROUTE = 'runloop.live.route', SNAP = 'runloop.live.snap';
 /** Below this, a run is a false start and is not worth keeping. */
@@ -34,7 +40,9 @@ export function say(words: string, interrupt = true) {
 export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snapshot | null; onEnd: (run: SavedRun) => void }) {
   const t = useMemo(() => new Tracker(route, resume), [route]);
   const [, draw] = useReducer((n: number) => n + 1, 0);
-  const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
+  const [me, setMe] = useState<{ lat: number; lon: number; heading: number | null } | null>(null);
+  const [mode, setMode] = useState(() => { const m = localStorage.getItem('runloop.mode'); return (m === 'stats' || m === 'nav' ? m : 'run') as Mode; });
+  const [avgFirst, setAvgFirst] = useState(localStorage.getItem('runloop.pacemode') === 'avg'), [chart, setChart] = useState(false);
   const [gps, setGps] = useState<'wait' | 'ok' | 'weak' | 'lost' | 'denied'>('wait');
   const [quit, setQuit] = useState(false), [big, setBig] = useState(localStorage.getItem('runloop.view') === 'big'), [pocket, setPocket] = useState(false);
   const [mute, setMute] = useState(!!localStorage.getItem('runloop.mute')), [awake, setAwake] = useState(true), [notice, setNotice] = useState('');
@@ -81,7 +89,7 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
       // Safari may first replay the last position it knew before the screen was locked.
       if (age > 10000 && age < 864e5) return;
       seen = now;
-      setMe({ lat: c.latitude, lon: c.longitude });
+      setMe({ lat: c.latitude, lon: c.longitude, heading: c.heading !== null && c.heading >= 0 && (c.speed ?? 0) > 0.8 ? c.heading : null });
       setGps(c.accuracy > 60 ? 'weak' : 'ok');
       if (!t.fix(c.latitude, c.longitude, c.accuracy, now)) return draw();
       draw();
@@ -123,11 +131,17 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
   const warn = !t.paused && (off || gps === 'denied' || gps === 'lost' || gps === 'weak');
   const [ic, rot] = t.paused ? ['pause'] : gps !== 'ok' ? ['center'] : off ? ['uturn'] : next ? ICON[next.turn] : ['up'];
   const toggle = () => { if (t.paused) { t.resume(Date.now()); say(text.say.resume); } else { t.pause(Date.now()); say(text.say.pause); } keep(); draw(); };
+  const pick = (m: Mode) => { setMode(m); localStorage.setItem('runloop.mode', m); };
+  const digits = mode === 'run' && big, mapped = mode === 'nav' || (mode === 'run' && !big);
+  // Recomputed only when a new point is measured, and only where it is shown: the GPS never waits for a drawing.
+  const pts = t.segments.reduce((n, s) => n + s.pts.length, 0), shown = mode === 'stats' || chart;
+  const perf = useMemo(() => !shown ? null : { series: paceSeries(t.segments, t.metres), best: bestPace(t.segments, t.metres >= 1000 ? 500 : 200), splits: splitsBy({ track: t.segments, distance: t.metres, duration: t.active(Date.now()), splits: splits(t.segments, t.metres, t.active(Date.now())) }, unitMetres()) }, [t, pts, shown]);
+  const shownPace = avgFirst ? avg : v;
   const show = (b: boolean) => { setBig(b); localStorage.setItem('runloop.view', b ? 'big' : 'map'); };
   const goal = farLabel(Math.round(route.target / 10) * 10);
 
   return (
-    <main className={`screen run ${big ? 'big-view' : ''}`}>
+    <main className={`screen run ${digits ? 'big-view' : ''} mode-${mode}`}>
       <div className={`banner ${warn ? 'warn' : ''}`} aria-live="polite">
         <span className="turn"><Icon name={ic} size={44} rotate={rot} /></span>
         <div>{t.paused ? <><b>{text.run.paused[0]}</b><small>{text.run.paused[1]}</small></>
@@ -139,22 +153,32 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
           : next ? <><b>{guided ? metres(next.at - along) : text.run.follow}</b><small>{guided ? text.turns[next.turn] + (next.street ? ` · ${place(next.street)}` : '') : text.run.noSteps}</small></> : null}</div>
       </div>
 
-      {!big && <RouteMap line={route.line} me={me} follow done={along} />}
+      <Segmented label={text.run.view} value={mode} onChange={pick} options={(['run', 'stats', 'nav'] as Mode[]).map((m): [Mode, string] => [m, text.run.modes[m]])} />
+      {mapped && <RouteMap line={route.line} me={me} heading={me?.heading} ahead={next && guided && !off ? next.at - along : undefined} follow done={along} />}
       <div className="tools">
-        <button className="round" aria-label={big ? text.run.map : text.run.digits} onClick={() => show(!big)}><Icon name={big ? 'map' : 'digits'} /></button>
+        {mode === 'run' && <button className="round" aria-label={big ? text.run.map : text.run.digits} onClick={() => show(!big)}><Icon name={big ? 'map' : 'digits'} /></button>}
         <button className="round" aria-pressed={!mute} aria-label={mute ? text.run.voiceOn : text.run.voiceOff} onClick={() => { const x = !mute; setMute(x); if (x) { localStorage.setItem('runloop.mute', '1'); speechSynthesis?.cancel(); } else { localStorage.removeItem('runloop.mute'); say(text.say.voice); } }}><Icon name={mute ? 'mute' : 'sound'} /></button>
         <button className="round" aria-label={text.run.pocket} onClick={() => setPocket(true)}><Icon name="lock" /></button>
       </div>
 
       <div className="panel">
-        <div className="goal"><span>{text.run.goal(goal)}</span><span>{text.run.left} <b>{far(t.remaining)}</b></span></div>
-        <div className="bar" role="progressbar" aria-label={text.run.progress} aria-valuenow={Math.round((along / t.nav.total) * 100)}><i style={{ width: `${Math.min(100, (along / t.nav.total) * 100)}%` }} /></div>
+        {mode !== 'stats' && <><div className="goal"><span>{text.run.goal(goal)}</span><span>{text.run.left} <b>{far(t.remaining)}</b></span></div>
+        <div className="bar" role="progressbar" aria-label={text.run.progress} aria-valuenow={Math.round((along / t.nav.total) * 100)}><i style={{ width: `${Math.min(100, (along / t.nav.total) * 100)}%` }} /></div></>}
+        {mode === 'stats' && perf && <div className="live-stats">
+          <button className="card chart-card" aria-label={text.chart.open} onClick={() => setChart(true)}><span className="row"><strong>{text.chart.title} /{unit}</strong><Icon name="expand" size={20} /></span><PaceChart series={perf.series} total={t.metres} average={avg && 1000 / avg} height={150} live /></button>
+          <dl className="perf">
+            <div><dt>{text.run.paceNow}</dt><dd>{paceOf(v)}<i>/{unit}</i></dd></div>
+            <div><dt>{text.run.paceAvg}</dt><dd>{paceOf(avg)}<i>/{unit}</i></dd></div>
+            <div><dt>{text.run.speed}</dt><dd>{speed(v)}<i>{speedUnit()}</i></dd></div>
+            <div><dt>{text.run.best}</dt><dd>{perf.best ? pace(perf.best) : '–:––'}<i>/{unit}{perf.best ? ` ${text.recap.over(t.metres >= 1000 ? 500 : 200)}` : ''}</i></dd></div>
+          </dl>
+          <h2>{text.recap.splits(unit)}</h2>
+          {perf.splits.length ? <Splits list={perf.splits} /> : <p className="soft">{text.run.noSplit(unit)}</p>}
+        </div>}
         <div className="stats">
-          <div className="main"><b>{km(t.metres)}</b><small>{text.run.covered(unit)}</small></div>
+          <div className="main dist"><b>{km(t.metres)}</b><small>{text.run.covered(unit)}</small></div>
           <div className="main"><b>{clock(sec)}</b><small>{text.run.clock}</small></div>
-          <div><b>{paceOf(v)}</b><small>{text.run.pace} /{unit}</small></div>
-          <div><b>{paceOf(avg)}</b><small>{text.run.average} /{unit}</small></div>
-          <div><b>{speed(v)}</b><small>{speedUnit()}</small></div>
+          {mode === 'run' && <button className="main" aria-label={`${avgFirst ? text.run.paceAvg : text.run.paceNow} ${paceOf(shownPace)}. ${text.run.swap}`} onClick={() => { localStorage.setItem('runloop.pacemode', avgFirst ? 'now' : 'avg'); setAvgFirst(!avgFirst); }}><b>{paceOf(shownPace)}</b><small>{avgFirst ? text.run.paceAvg : text.run.paceNow} /{unit}<Icon name="swap" size={14} /></small></button>}
         </div>
         {notice ? <p className="note" role="status">{notice}</p>
           : !awake ? <p className="note">{text.run.noLock}</p> : null}
@@ -165,6 +189,7 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
       </div>
 
       {pocket && <Pocket onUnlock={() => setPocket(false)} time={clock(sec)} dist={km(t.metres)} awake={awake} warn={off ? text.run.off : gps === 'lost' ? text.run.lost[0] : ''} />}
+      {chart && perf && <Sheet title={`${text.chart.title} /${unit}`} onClose={() => setChart(false)}><PaceChart series={perf.series} total={t.metres} average={avg && 1000 / avg} height={270} live touch /><p>{text.chart.note}</p></Sheet>}
       {quit && <Sheet title={text.run.askFinish} onClose={() => setQuit(false)}>
         <p>{t.metres >= MIN_RUN ? text.run.askText(far(t.metres), clock(sec)) : text.run.askShort}</p>
         <button className="primary" onClick={finish}>{text.run.finish}</button><button className="second" onClick={() => setQuit(false)}>{text.run.goOn}</button>

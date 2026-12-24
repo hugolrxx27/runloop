@@ -23,8 +23,15 @@ export default defineConfig({
       ],
     },
     workbox: {
-      globPatterns: ['**/*.{js,css,html,woff2}', 'icon-*.png'],
+      maximumFileSizeToCacheInBytes: 3e6,
+      globPatterns: ['**/*.{js,mjs,css,html,woff2}', 'icon-*.png'],
       runtimeCaching: [{
+        // Dark map: the index names dated tiles, so it is refreshed in the background and the tiles never change.
+        urlPattern: ({ url }) => url.href === 'https://tiles.openfreemap.org/planet', handler: 'StaleWhileRevalidate', options: { cacheName: 'map-index' },
+      }, {
+        urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org', handler: 'CacheFirst',
+        options: { cacheName: 'map', expiration: { maxEntries: 600, maxAgeSeconds: 30 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
+      }, {
         // Keep map tiles already seen (no bulk download, as OSM's tile policy requires).
         urlPattern: ({ url }) => url.hostname === 'tile.openstreetmap.org', handler: 'CacheFirst',
         options: { cacheName: 'tiles', expiration: { maxEntries: 500, maxAgeSeconds: 30 * 86400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [0, 200] } },

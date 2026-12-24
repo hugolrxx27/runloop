@@ -7,6 +7,7 @@ import type { Segment } from '../../lib/tracker';
 import { colors } from '../../design/colors';
 import { t as text } from '../../i18n';
 import { Icon } from '../../design/icons';
+import { addBasemap } from './basemap';
 
 interface Props {
   line: Line;
@@ -15,13 +16,20 @@ interface Props {
   me?: { lat: number; lon: number } | null;
   follow?: boolean;
   done?: number;
+  /** Direction of travel in degrees, when the GPS knows it. */
+  heading?: number | null;
+  /** Metres to the next turn: the map closes in on it, and widens on long straights. */
+  ahead?: number;
+  /** Full-screen map, on the screens that offer it. */
+  wide?: boolean; onWide?: () => void;
   /** A finished run: the way really covered is drawn over the planned loop. */
   track?: Segment[];
   pad?: { top: number; bottom: number };
 }
+const GO = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 6v12l9-6z"/></svg>', FLAG = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 20V5h9l-2 3.500 2 3.500H8"/></svg>';
 const { bg: BG, neon: VIOLET, ink: INK, dim: DIM } = colors;
 
-export function RouteMap({ line, origin, me, follow, done = 0, pad, track }: Props) {
+export function RouteMap({ line, origin, me, follow, done = 0, pad, track, heading, ahead = 150, wide, onWide }: Props) {
   const box = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), layer = useRef<L.LayerGroup>(null);
   const dot = useRef<L.Marker>(null), past = useRef<L.Polyline>(null);
   const [free, setFree] = useState(false), [tiles, setTiles] = useState(true);
@@ -29,14 +37,18 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track }: Pro
   useEffect(() => {
     const m = L.map(box.current!, { zoomControl: false, attributionControl: false, zoomSnap: 0.25, center: line[0], zoom: 15 });
     L.control.attribution({ prefix: false, position: 'topright' }).addTo(m);
-    const t = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
-    t.on('tileerror', () => setTiles(false)); t.on('tileload', () => setTiles(true));
-    m.on('dragstart', () => setFree(true));
     map.current = m;
+    addBasemap(m, () => map.current === m, setTiles);
+    m.on('dragstart', () => setFree(true));
+    // A pinch or a wheel turn is the runner's own zoom: automatic framing waits for the recentre button.
+    const own = (e: Event) => { if (e.type === 'wheel' || (e as TouchEvent).touches.length > 1) setFree(true); };
+    box.current!.addEventListener('touchstart', own, { passive: true }); box.current!.addEventListener('wheel', own, { passive: true });
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(box.current!);
     return () => { ro.disconnect(); m.remove(); map.current = null; layer.current = null; dot.current = null; past.current = null; };
   }, []);
+
+  const zoom = ahead < 80 ? 17.75 : ahead < 250 ? 17 : 16.25;
 
   const fit = (animate = false) => map.current?.fitBounds(L.latLngBounds([...line, ...(track ?? []).flatMap((s) => s.pts.map((p): [number, number] => [p[0], p[1]]))]), { paddingTopLeft: [28, pad?.top ?? 60], paddingBottomRight: [28, pad?.bottom ?? 36], animate });
 
@@ -54,7 +66,10 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track }: Pro
       L.polyline(real, { ...s, color: VIOLET, weight: 5 }).addTo(g);
       for (const x of track) if (x.bridge) L.polyline(x.bridge, { ...s, color: INK, weight: 4, dashArray: '1 8' }).addTo(g);
       const ends = [real[0]?.[0], real.at(-1)?.at(-1)];
-      ends.forEach((p, i) => p && L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: `end ${i ? 'stop' : ''}`, iconSize: [18, 18] }) }).addTo(g));
+      // A closed loop starts and ends at one place: the start becomes a green ring around the finish.
+      const both = ends[0] && ends[1] && dist(...ends[0], ...ends[1]) < 60;
+      if (both) ends[0] = ends[1];
+      ends.forEach((p, i) => p && L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: `end ${i ? 'stop' : ''}`, iconSize: both && !i ? [38, 38] : [26, 26], html: i ? FLAG : GO }) }).addTo(g));
       m.invalidateSize(); fit(); setFree(false);
       return;
     }
@@ -104,15 +119,19 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad, track }: Pro
 
   useEffect(() => {
     if (!me || !map.current) return;
-    if (!dot.current) dot.current = L.marker([me.lat, me.lon], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'me', iconSize: [22, 22] }) }).addTo(map.current);
+    if (!dot.current) dot.current = L.marker([me.lat, me.lon], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'me', iconSize: [26, 26], html: '<i></i>' }) }).addTo(map.current);
     dot.current.setLatLng([me.lat, me.lon]);
-    if (follow && !free) map.current.setView([me.lat, me.lon], Math.max(17, map.current.getZoom()), { animate: true });
-  }, [me?.lat, me?.lon, follow, free]);
+    const arrow = dot.current.getElement()?.querySelector('i');
+    if (arrow) { arrow.hidden = heading == null; arrow.style.transform = `rotate(${heading ?? 0}deg)`; }
+    if (follow && !free) map.current.setView([me.lat, me.lon], zoom, { animate: true });
+  }, [me?.lat, me?.lon, follow, free, zoom, heading]);
+  useEffect(() => { if (follow || !map.current) return; map.current.invalidateSize(); fit(); setFree(false); }, [wide]);
 
   return (
     <div className="map">
       <div ref={box} className="map-box" role="application" aria-label={text.map.label} />
       {!tiles && <p className="map-note">{text.map.offline}</p>}
+      {onWide && <button className="round widen" aria-label={wide ? text.map.shrink : text.map.expand} onClick={onWide}><Icon name={wide ? 'shrink' : 'expand'} /></button>}
       {free && <button className="round recenter" aria-label={text.map.center} onClick={() => { setFree(false); if (!follow) fit(true); }}><Icon name="center" /></button>}
     </div>
   );
