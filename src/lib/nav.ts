@@ -4,22 +4,6 @@ import type { Line } from './signature';
 
 export interface NavState { along: number; gap: number; off: boolean; done: boolean }
 
-/** Distance really covered, from noisy fixes: ignores standing jitter and jumps no runner could make. */
-export class Odometer {
-  private prev: { lat: number; lon: number; at: number } | null = null;
-  constructor(public metres = 0) {}
-  add(lat: number, lon: number, accuracy: number, at: number) {
-    if (accuracy > 60) return this.metres;
-    if (!this.prev) this.prev = { lat, lon, at };
-    const d = dist(this.prev.lat, this.prev.lon, lat, lon);
-    if (d > Math.max(8, Math.min(accuracy, 25))) {
-      if (d / Math.max(1, (at - this.prev.at) / 1000) < 9) this.metres += d;
-      this.prev = { lat, lon, at };
-    }
-    return this.metres;
-  }
-}
-
 /** Follows a runner along a loop from raw GPS fixes. */
 export class Navigator {
   private proj: Projection; private xs: number[]; private ys: number[]; private cum: number[] = [0];
@@ -44,9 +28,10 @@ export class Navigator {
     }
     return { gap, along };
   }
-  update(lat: number, lon: number, accuracy = 10): NavState {
+  /** silence: seconds without signal before this fix, during which the runner may have gone further along. */
+  update(lat: number, lon: number, accuracy = 10, silence = 0): NavState {
     const x = this.proj.x(lon), y = this.proj.y(lat), tol = Math.max(35, Math.min(accuracy * 1.5, 70));
-    let m = this.match(x, y, this.along - 40, this.along + 150);
+    let m = this.match(x, y, this.along - 40, this.along + 150 + 6 * silence);
     if (m.gap > tol) {
       this.misses++;
       if (this.misses >= 3) {
@@ -58,6 +43,7 @@ export class Navigator {
     }
     if (m.gap <= tol) { this.misses = 0; this.off = false; this.along = Math.max(this.along, m.along); }
     if (this.along >= this.total - 20) this.done = true;
+    if (this.off) m = this.match(x, y, 0, this.total);
     return { along: this.along, gap: m.gap, off: this.off, done: this.done };
   }
   next(steps: Step[]): Step | undefined { return steps.find((s) => s.turn !== 'start' && s.at > this.along + 6); }

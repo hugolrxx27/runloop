@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { routes, type SavedRoute } from './lib/db';
+import { routes, runs as runStore, type SavedRoute } from './lib/db';
 import type { Progress } from './lib/engine';
 import { dist, pathLength } from './lib/geo';
 import { generate, prepare } from './lib/generate';
 import { lastFix, useGps, type Fix } from './lib/gps';
-import { kmLabel } from './lib/format';
+import { km as km2 } from './lib/format';
 import { decode } from './lib/share';
 import type { Line } from './lib/signature';
+import { Tracker, type SavedRun, type Snapshot } from './lib/tracker';
 import { Home } from './ui/Home';
 import { Icon } from './ui/icons';
-import { Library } from './ui/Library';
+import { Library, type LibTab } from './ui/Library';
+import { Recap } from './ui/Recap';
 import { Result } from './ui/Result';
-import { clearRun, Run, savedRun, say, type RunState } from './ui/Run';
+import { clearLive, MIN_RUN, Run, savedLive, say, type Live } from './ui/Run';
 import { Sheet } from './ui/Sheet';
 
-type View = 'home' | 'library' | 'result' | 'run';
+type View = 'home' | 'library' | 'result' | 'run' | 'recap';
 const num = (k: string, d: number) => Number(localStorage.getItem(k)) || d;
 const ERRORS: Record<string, [string, string]> = {
   network: ['Rues indisponibles', 'Le service gratuit OpenStreetMap ne répond pas. Vérifie ta connexion et réessaie dans une minute.'],
@@ -35,7 +37,8 @@ export function App() {
   const [slow, setSlow] = useState(false);
   const mapStage = busy !== null && busy !== 'gps' && busy.stage === 'map';
   useEffect(() => { setSlow(false); if (!mapStage) return; const t = setTimeout(() => setSlow(true), 12000); return () => clearTimeout(t); }, [mapStage]);
-  const [toast, setToast] = useState(''), [run, setRun] = useState<{ route: SavedRoute; resume: RunState | null } | null>(null), [pend, setPend] = useState<{ route: SavedRoute; state: RunState } | null>(null);
+  const [toast, setToast] = useState(''), [run, setRun] = useState<{ route: SavedRoute; resume: Snapshot | null } | null>(null), [pend, setPend] = useState<Live | null>(null);
+  const [outings, setOutings] = useState<SavedRun[]>([]), [recap, setRecap] = useState<{ run: SavedRun; fresh: boolean } | null>(null), [tab, setTab] = useState<LibTab | null>(null);
   const abort = useRef<AbortController | null>(null), proposed = useRef<Line[]>([]);
 
   const prepared = useRef(false);
@@ -65,9 +68,10 @@ export function App() {
     }
     routes.all().then((all) => {
       setSaved(all);
-      const s = savedRun(), r = s && all.find((x) => x.id === s.routeId);
-      if (s && r) setPend({ route: r, state: s }); else clearRun();
     }).catch(() => setToast('Historique indisponible en navigation privée'));
+    runStore.all().then(setOutings).catch(() => {});
+    localStorage.removeItem('runloop.run'); // format of the first version
+    setPend(savedLive());
     navigator.storage?.persist?.().catch(() => {});
     const pop = (e: PopStateEvent) => setView((cur) => { if (cur === 'run') { history.pushState({ v: 'run' }, ''); return cur; } const v = (e.state?.v as View) ?? 'home'; return v === 'run' ? 'home' : v; });
     addEventListener('popstate', pop);
@@ -89,7 +93,9 @@ export function App() {
       }
       setBusy({ stage: 'map', value: 0 });
       const near = saved.filter((r) => !r.shared && dist(r.line[0][0], r.line[0][1], f!.lat, f!.lon) < 1500 && Math.abs(r.target / target - 1) < 0.35).slice(0, 8).map((r) => r.line);
-      const { loops } = await generate({ start: { lat: f.lat, lon: f.lon }, target, avoid: [...proposed.current.slice(-6), ...near].slice(0, 12), seed: Date.now() % 1e9 }, setBusy, ctl.signal);
+      // Loops really run weigh more than loops merely proposed: they come first in the list to avoid.
+      const done = outings.filter((r) => dist(r.route.line[0][0], r.route.line[0][1], f!.lat, f!.lon) < 1500).slice(0, 5).map((r) => r.route.line);
+      const { loops } = await generate({ start: { lat: f.lat, lon: f.lon }, target, avoid: [...proposed.current.slice(-6), ...done, ...near].slice(0, 14), seed: Date.now() % 1e9 }, setBusy, ctl.signal);
       const list = loops.map((l, i): SavedRoute => ({ ...l, id: crypto.randomUUID(), at: Date.now() - i, target, favorite: false, runs: 0 }));
       proposed.current.push(...loops.map((l) => l.line));
       setSet({ list, index: 0, origin: f, fresh: true });
@@ -101,17 +107,32 @@ export function App() {
     } finally { setBusy(null); abort.current = null; }
   };
 
-  const launch = (route: SavedRoute, resume: RunState | null = null) => {
+  const launch = (route: SavedRoute, resume: Snapshot | null = null) => {
     if (!saved.some((x) => x.id === route.id)) store(route);
+    if (!resume) clearLive();
     say(resume ? 'On reprend.' : 'C’est parti !');
     setRun({ route, resume }); setPend(null); go('run');
   };
-  const tab = view === 'home' || view === 'library';
+  const endRun = (run: SavedRun, fresh = true) => {
+    const keep = run.distance >= MIN_RUN;
+    setRun(null); setPend(null);
+    if (!keep) { clearLive(); setToast('Moins de 50 m : sortie non enregistrée'); go('home', true); return; }
+    setOutings((all) => [run, ...all.filter((x) => x.id !== run.id)].sort((a, b) => b.at - a.at));
+    // The live copy is only dropped once the run is safely stored.
+    runStore.put(run).then(clearLive).catch(() => setToast('Mémoire pleine : exporte cette course en GPX'));
+    const known = saved.find((x) => x.id === run.route.id);
+    if (known) patch({ ...known, runs: known.runs + 1 });
+    setTab('runs'); setRecap({ run, fresh }); go('recap', view === 'run');
+  };
+  const closePending = (l: Live) => { const t = new Tracker(l.route, l.snap); endRun(t.finish(crypto.randomUUID(), l.route, t.lastSeen)); };
+  const main = view === 'home' || view === 'library';
   const pct = busy && busy !== 'gps' ? (busy.stage === 'map' ? 12 : 30 + busy.value * 70) : 4;
   return (
     <>
-      {view === 'home' && <Home gps={gps} km={km} setKm={setKm} onGenerate={start} />}
-      {view === 'library' && <Library list={saved} onHome={() => go('home')} onRun={launch} onFavorite={(r) => patch({ ...r, favorite: !r.favorite })}
+      {(view === 'home' || (view === 'result' && !set) || (view === 'recap' && !recap) || (view === 'run' && !run)) && <Home gps={gps} km={km} setKm={setKm} onGenerate={start} />}
+      {view === 'library' && <Library tab={tab ?? (outings.length ? 'runs' : 'routes')} setTab={setTab} runs={outings} list={saved}
+        onOpenRun={(r) => { setRecap({ run: r, fresh: false }); go('recap'); }}
+        onDeleteRun={(r) => { runStore.remove(r.id).catch(() => setToast('Suppression impossible')); setOutings((a) => a.filter((x) => x.id !== r.id)); }} onHome={() => go('home')} onRun={(r) => launch(r)} onFavorite={(r) => patch({ ...r, favorite: !r.favorite })}
         onOpen={(r) => { setSet({ list: [r], index: 0, origin: null, fresh: false }); go('result'); }}
         onDelete={(r) => { routes.remove(r.id).then(reload).catch(() => setToast('Suppression impossible')); setSaved((a) => a.filter((x) => x.id !== r.id)); }} />}
       {view === 'result' && set && <Result key={set.list[0].id} list={set.list} index={set.index} origin={set.origin} pace={pace} setPace={setPace} toast={say2}
@@ -119,9 +140,10 @@ export function App() {
         onBack={() => history.back()} onStart={() => launch(set.list[set.index])}
         onFavorite={() => { const r = set.list[set.index]; patch({ ...r, favorite: !r.favorite }); setToast(r.favorite ? 'Retiré des favoris' : 'Ajouté à tes favoris'); }}
         onAgain={set.fresh ? () => start(set.origin ?? undefined, set.list[0].target) : undefined} />}
-      {view === 'run' && run && <Run route={run.route} resume={run.resume} onEnd={(finished) => { if (finished) patch({ ...run.route, runs: run.route.runs + 1 }); setRun(null); go('home', true); }} />}
+      {view === 'run' && run && <Run route={run.route} resume={run.resume} onEnd={endRun} />}
+      {view === 'recap' && recap && <Recap run={recap.run} fresh={recap.fresh} toast={say2} onBack={() => history.back()} onAgain={() => launch(recap.run.route)} />}
 
-      {tab && <nav className="tabbar"><button aria-current={view === 'home' ? 'page' : undefined} onClick={() => view !== 'home' && go('home', true)}><Icon name="home" />Accueil</button><button aria-current={view === 'library' ? 'page' : undefined} onClick={() => view !== 'library' && go('library', true)}><Icon name="list" />Mes parcours</button></nav>}
+      {main && <nav className="tabbar"><button aria-current={view === 'home' ? 'page' : undefined} onClick={() => view !== 'home' && go('home', true)}><Icon name="home" />Accueil</button><button aria-current={view === 'library' ? 'page' : undefined} onClick={() => view !== 'library' && go('library', true)}><Icon name="list" />Mes parcours</button></nav>}
 
       {busy && (
         <div className="busy" role="status">
@@ -138,7 +160,11 @@ export function App() {
           {['denied', 'unavailable'].includes(error) && lastFix() && <button className="second" onClick={() => start(lastFix()!)}>Partir de ma dernière position connue</button>}
         </Sheet>
       )}
-      {pend && <Sheet title="Course en cours" onClose={() => { clearRun(); setPend(null); }}><p>Tu avais une course de {kmLabel(pend.route.distance)} km en cours.</p><button className="primary" onClick={() => launch(pend.route, pend.state)}>Reprendre</button><button className="second" onClick={() => { clearRun(); setPend(null); }}>Abandonner</button></Sheet>}
+      {pend && <Sheet title="Course en cours" onClose={() => closePending(pend)}>
+        <p>L’app s’est fermée pendant ta course : {km2(pend.snap.metres)} km sont conservés.</p>
+        <button className="primary" onClick={() => launch(pend.route, pend.snap)}>Reprendre</button>
+        <button className="second" onClick={() => closePending(pend)}>Terminer et enregistrer</button>
+      </Sheet>}
       {toast && <div className="toast" role="status">{toast}</div>}
     </>
   );

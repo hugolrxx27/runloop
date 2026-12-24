@@ -97,9 +97,29 @@ dl{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:9px 0;border-
 .banner.warn{background:#5a3200}
 .banner b{font:800 italic 38px/1 var(--cond)}.banner small{color:#e6d5f7;font-size:17px;line-height:1.25}.turn{flex:none;display:grid}
 .run .leaflet-top.leaflet-right{top:0}
-.sound{position:absolute;right:14px;top:calc(var(--top) + 118px);z-index:3;background:#0b0b0fe6}
-.bar{height:8px;border-radius:4px;background:#26262f;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--neon);transition:width .5s}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.stats b{font:800 italic 42px/1 var(--cond);font-variant-numeric:tabular-nums}
+.tools{position:relative;z-index:3;display:flex;flex-direction:column;gap:8px;width:44px;height:0;margin:0 14px 0 auto;order:1}
+.tools .round{background:#0b0b0fe6}.run .banner{order:0}.run .map{order:2}.run .panel{order:3;max-height:none;flex:none}
+.tools{transform:translateY(34px)}
+.run .recenter{right:auto;left:14px}
+.goal{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}.goal b{color:var(--ink)}
+.bar{height:8px;border-radius:4px;background:#26262f;overflow:hidden;flex:none}.bar i{display:block;height:100%;background:var(--neon);transition:width .5s}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 4px;text-align:center}.stats div{grid-column:span 2}.stats .main{grid-column:span 3}
+.stats b{display:block;font:800 italic 34px/1 var(--cond);font-variant-numeric:tabular-nums}.stats .main b{font-size:54px;line-height:.95}.stats small{font-size:13px}
+.run .two .primary,.run .two .second{min-height:58px;font-size:18px}.run .two .primary{font-size:23px}
+.big-view .tools{flex-direction:row;width:auto;height:auto;transform:none;margin:14px 18px 0 auto}.big-view .tools .round{background:#26262f}
+.big-view .panel{flex:1;margin-top:0;border-radius:0;overflow-y:auto}
+.big-view .stats{flex:1;align-content:space-evenly}.big-view .stats .main{grid-column:1/-1}.big-view .stats .main b{font-size:clamp(78px,16dvh,138px);line-height:.88}.big-view .stats b{font-size:clamp(40px,7dvh,56px)}.big-view .stats small{font-size:15px}
+.pocket{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(var(--top) + 34px) 28px calc(var(--bot) + 34px);color:#77737f;touch-action:none}
+.pocket div b{display:block;font:800 italic 64px/1 var(--cond);font-variant-numeric:tabular-nums;color:#8c8895}.pocket small{color:inherit;margin-bottom:14px}
+.pocket button{position:relative;overflow:hidden;width:100%;max-width:340px;min-height:72px;border-radius:20px;border:1px solid #3a3a44;touch-action:none}.pocket button span{position:relative}
+.pocket button::before{content:'';position:absolute;inset:0;background:#4a2470;transform:scaleX(0);transform-origin:left}.pocket .hold::before{transform:none;transition:transform 1.2s linear}.pocket button:active{transform:none}
+.leaflet-marker-icon.end{background:var(--ok);border:3px solid #0b0b0f;border-radius:50%}.leaflet-marker-icon.end.stop{background:#fff}
+.perf{grid-template-columns:1fr 1fr}.perf dd{font:600 25px/1.1 var(--cond)}.perf i{font:14px -apple-system,system-ui,sans-serif;color:var(--dim);margin-left:5px}.perf div:last-child dd{font-size:21px}
+.head .time small+b{margin:0}.recap .head .time b{font-size:34px}
+.splits li{display:grid;grid-template-columns:44px 1fr 52px;gap:10px;align-items:center;padding:7px 0;font:600 20px var(--cond)}.splits i{height:14px;border-radius:5px;background:#26262f;overflow:hidden}.splits u{display:block;height:100%;background:var(--neon)}.splits b{text-align:right}
+.seg{grid-template-columns:repeat(3,1fr)!important}
+.sum{color:var(--dim);margin:0 4px 12px;font-size:15px}.sum b{font:800 italic 26px var(--cond);color:var(--ink);margin:0 5px 0 16px}.sum b:first-child{margin-left:0}
+.fig{color:var(--ink)}
 
 .sheet{border:0;padding:0;margin:auto 0 0;width:100%;max-width:none;max-height:85%;background:none;color:inherit}
 .sheet::backdrop{background:#000a}

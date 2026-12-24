@@ -11,6 +11,8 @@ export const clock = (s: number) => {
   return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
 };
 export const pace = (secPerKm: number) => (isFinite(secPerKm) && secPerKm < 3600 ? `${Math.floor(secPerKm / 60)}:${String(Math.floor(secPerKm % 60)).padStart(2, '0')}` : '–:––');
+export const speed = (mps: number | null) => (mps === null ? '–' : (mps * 3.6).toFixed(1).replace('.', ','));
+export const paceOf = (mps: number | null) => (mps && mps > 0.4 ? pace(1000 / mps) : '–:––');
 export const day = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 export const time = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 export const parseKm = (s: string): number | null => {

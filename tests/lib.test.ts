@@ -1,5 +1,5 @@
 import { expect, it, describe } from 'vitest';
-import { Navigator, Odometer } from '../src/lib/nav';
+import { Navigator } from '../src/lib/nav';
 import { decode, encode, toGpx, googleMapsUrl } from '../src/lib/share';
 import { nodeBlocks, wayProfile } from '../src/lib/osm';
 import { fetchArea } from '../src/lib/overpass';
@@ -11,15 +11,6 @@ const m = 1 / 111195;
 const square: Line = [[0, 0], [0, 500 * m], [500 * m, 500 * m], [500 * m, 0], [0, 0]];
 
 describe('navigation', () => {
-  it('mesure la distance courue à 3 % près, et zéro à l’arrêt', () => {
-    let r = 5; const noise = () => { r = (r * 16807) % 2147483647; return ((r / 2147483647) - 0.5) * 6 * m; };
-    const o = new Odometer();
-    resample(square, 3).forEach(([a, b], i) => o.add(a + noise(), b + noise(), 6, i * 1000));
-    expect(Math.abs(o.metres / 2000 - 1)).toBeLessThan(0.03);
-    const still = new Odometer();
-    for (let i = 0; i < 300; i++) still.add(noise(), noise(), 6, i * 1000);
-    expect(still.metres).toBeLessThan(10);
-  });
   it('suit une boucle complète avec un GPS bruité sans finir trop tôt', () => {
     const n = new Navigator(square); let r = 7, prev = 0;
     const noise = () => { r = (r * 16807) % 2147483647; return ((r / 2147483647) - 0.5) * 16 * m; };

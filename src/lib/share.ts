@@ -1,6 +1,7 @@
 import type { Loop } from './loops';
 import { pathLength } from './geo';
 import { km } from './format';
+import type { SavedRun } from './tracker';
 import type { Line } from './signature';
 
 const esc = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -27,11 +28,31 @@ ${pts}
 `;
 }
 
+/** The outing as recorded, with times: Strava, Garmin Connect and others import it as an activity. Lost stretches stay blank. */
+export function toRunGpx(r: Pick<SavedRun, 'at' | 'track' | 'distance'>): string {
+  const segs = r.track.filter((s) => s.pts.length > 1).map((s) => `    <trkseg>
+${s.pts.map((p) => `      <trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"><time>${new Date(r.at + p[2] * 1000).toISOString()}</time></trkpt>`).join('\n')}
+    </trkseg>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RUNLOOP" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><time>${new Date(r.at).toISOString()}</time></metadata>
+  <trk>
+    <name>Course RUNLOOP ${km(r.distance)} km</name>
+    <type>running</type>
+${segs}
+  </trk>
+</gpx>
+`;
+}
+
 export type ShareOutcome = 'shared' | 'saved' | 'cancelled';
 
 /** iOS share sheet when files are accepted, otherwise a plain download. */
-export async function shareGpx(r: Pick<Loop, 'line' | 'distance'>): Promise<ShareOutcome> {
-  const file = new File([toGpx(r)], `runloop-${km(r.distance).replace(',', '-')}km.gpx`, { type: 'application/gpx+xml' });
+export const shareGpx = (r: Pick<Loop, 'line' | 'distance'>) => shareFile(toGpx(r), `runloop-${km(r.distance).replace(',', '-')}km.gpx`);
+export const shareRun = (r: SavedRun) => shareFile(toRunGpx(r), `course-${new Date(r.at).toISOString().slice(0, 10)}-${km(r.distance).replace(',', '-')}km.gpx`);
+
+async function shareFile(text: string, name: string): Promise<ShareOutcome> {
+  const file = new File([text], name, { type: 'application/gpx+xml' });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled'; }
   }

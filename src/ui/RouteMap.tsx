@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'react';
 import { dist } from '../lib/geo';
 import type { Line } from '../lib/signature';
+import type { Segment } from '../lib/tracker';
 import { Icon } from './icons';
 
 interface Props {
@@ -12,11 +13,13 @@ interface Props {
   me?: { lat: number; lon: number } | null;
   follow?: boolean;
   done?: number;
+  /** A finished run: the way really covered is drawn over the planned loop. */
+  track?: Segment[];
   pad?: { top: number; bottom: number };
 }
 const VIOLET = '#b45cff';
 
-export function RouteMap({ line, origin, me, follow, done = 0, pad }: Props) {
+export function RouteMap({ line, origin, me, follow, done = 0, pad, track }: Props) {
   const box = useRef<HTMLDivElement>(null), map = useRef<L.Map>(null), layer = useRef<L.LayerGroup>(null);
   const dot = useRef<L.Marker>(null), past = useRef<L.Polyline>(null);
   const [free, setFree] = useState(false), [tiles, setTiles] = useState(true);
@@ -33,7 +36,7 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad }: Props) {
     return () => { ro.disconnect(); m.remove(); map.current = null; layer.current = null; dot.current = null; past.current = null; };
   }, []);
 
-  const fit = (animate = false) => map.current?.fitBounds(L.latLngBounds(line), { paddingTopLeft: [28, pad?.top ?? 60], paddingBottomRight: [28, pad?.bottom ?? 36], animate });
+  const fit = (animate = false) => map.current?.fitBounds(L.latLngBounds([...line, ...(track ?? []).flatMap((s) => s.pts.map((p): [number, number] => [p[0], p[1]]))]), { paddingTopLeft: [28, pad?.top ?? 60], paddingBottomRight: [28, pad?.bottom ?? 36], animate });
 
   useEffect(() => {
     const m = map.current!;
@@ -41,6 +44,18 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad }: Props) {
     const g = L.layerGroup().addTo(m);
     layer.current = g;
     const s = { lineJoin: 'round', lineCap: 'round', interactive: false } as const;
+    if (track) {
+      L.polyline(line, { ...s, color: '#a5a1b2', weight: 4, opacity: 0.55 }).addTo(g);
+      const real = track.map((x) => x.pts.map((p): [number, number] => [p[0], p[1]]));
+      L.polyline(real, { ...s, color: VIOLET, weight: 16, opacity: 0.28 }).addTo(g);
+      L.polyline(real, { ...s, color: '#0b0b0f', weight: 8, opacity: 0.9 }).addTo(g);
+      L.polyline(real, { ...s, color: VIOLET, weight: 5 }).addTo(g);
+      for (const x of track) if (x.bridge) L.polyline(x.bridge, { ...s, color: '#fff', weight: 4, dashArray: '1 8' }).addTo(g);
+      const ends = [real[0]?.[0], real.at(-1)?.at(-1)];
+      ends.forEach((p, i) => p && L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: `end ${i ? 'stop' : ''}`, iconSize: [18, 18] }) }).addTo(g));
+      m.invalidateSize(); fit(); setFree(false);
+      return;
+    }
     L.polyline(line, { ...s, color: VIOLET, weight: 16, opacity: 0.28 }).addTo(g);
     L.polyline(line, { ...s, color: '#0b0b0f', weight: 8, opacity: 0.9 }).addTo(g);
     L.polyline(line, { ...s, color: VIOLET, weight: 5 }).addTo(g);
@@ -72,7 +87,7 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad }: Props) {
     const home = origin ? ([origin.lat, origin.lon] as [number, number]) : line[0];
     L.marker(home, { interactive: false, keyboard: false, zIndexOffset: 500, icon: L.divIcon({ className: 'home-pin', iconSize: [34, 34], html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"><path d="M5 11.500 12 6l7 5.500V19H5z"/></svg>' }) }).addTo(g);
     if (!follow) { m.invalidateSize(); fit(); setFree(false); }
-  }, [line, origin?.lat, origin?.lon]);
+  }, [line, track, origin?.lat, origin?.lon]);
 
   useEffect(() => {
     if (!past.current) return;
@@ -103,6 +118,7 @@ export function RouteMap({ line, origin, me, follow, done = 0, pad }: Props) {
 
 /** Lightweight outline for lists: no tiles to download. */
 export function Thumb({ line }: { line: Line }) {
+  if (!line.length) return <svg className="thumb" viewBox="0 0 76 76" aria-hidden />;
   const c = Math.cos((line[0][0] * Math.PI) / 180);
   const xs = line.map((p) => p[1] * c), ys = line.map((p) => -p[0]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, s = 60 / Math.max(w, h, 1e-9);
