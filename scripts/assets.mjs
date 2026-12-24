@@ -30,30 +30,12 @@ for (const n of ['logo-sombre', 'logo-clair']) await shot(1200, 400, 1, page(bra
 await shot(1024, 1024, 1, fill(brand['icone-app']), 'brand/icone-app-1024.png');
 const phones = [[320, 568, 2], [375, 667, 2], [414, 736, 3], [375, 812, 3], [414, 896, 2], [414, 896, 3], [390, 844, 3], [428, 926, 3], [393, 852, 3], [430, 932, 3], [402, 874, 3], [440, 956, 3], [420, 912, 3]];
 let links = '';
+// Plain black on purpose: the animated launch screen of index.html starts from it.
 for (const [w, h, d] of phones) {
-  await shot(w, h, d, page(lock(VIOLET, INK, `width="${Math.round(w * 0.62)}"`)), `public/splash/${w}x${h}@${d}.png`);
+  await shot(w, h, d, page(''), `public/splash/${w}x${h}@${d}.png`);
   links += `    <link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:${d}) and (orientation:portrait)" href="./splash/${w}x${h}@${d}.png" />\n`;
 }
 await b.close();
-writeFileSync('index.html', `<!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="utf-8" />
-    <title>RUNLOOP</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Génère des parcours de course à pied en boucle depuis ta position." />
-    <meta name="theme-color" content="#0b0a10" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="RUNLOOP" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="alternate icon" type="image/png" href="./favicon.png" />
-${links}  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
-`);
+// Only the launch image links are rewritten: the rest of index.html is written by hand.
+const html = readFileSync('index.html', 'utf8');
+writeFileSync('index.html', html.replace(/( *<link rel="apple-touch-startup-image"[^\n]*\n)+/, () => links));

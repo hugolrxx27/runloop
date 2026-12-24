@@ -1,8 +1,9 @@
-import { expect, it, describe } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Navigator } from '../src/lib/nav';
 import { decode, encode, toGpx, googleMapsUrl } from '../src/lib/share';
 import { nodeBlocks, wayProfile } from '../src/lib/osm';
 import { fetchArea } from '../src/lib/overpass';
+import { tagsOf } from '../src/lib/tiles';
 import { parseKm, kmLabel } from '../src/lib/format';
 import { resample, type Line } from '../src/lib/signature';
 import { pathLength } from '../src/lib/geo';
@@ -72,4 +73,16 @@ it('bascule sur un serveur de secours', async () => {
 it('lit les distances à la française', () => {
   expect(parseKm('4,5')).toBe(4.5); expect(parseKm('8 km')).toBe(8); expect(parseKm('')).toBeNull(); expect(parseKm('abc')).toBeNull();
   expect(kmLabel(5000)).toBe('5'); expect(kmLabel(4500)).toBe('4,5'); expect(kmLabel(10000)).toBe('10');
+});
+
+describe('rues de secours', () => {
+  const box = { s: 0, w: 0, n: 1, e: 1 }, area = { bbox: box, lite: false, elements: [], at: 7 }, down = () => vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 504 })));
+  it('prend les tuiles quand les serveurs de rues sont saturés', async () => { down(); expect((await fetchArea(box, false, ['a', 'b'], 5000, [5000], async () => area, 20)).at).toBe(7); vi.unstubAllGlobals(); });
+  it('les appelle sans attendre si tous les serveurs ont renoncé', async () => { down(); expect((await fetchArea(box, false, ['a'], 5000, [], async () => area, 60000)).at).toBe(7); vi.unstubAllGlobals(); });
+  it('annonce l’échec quand rien ne répond', async () => { down(); await expect(fetchArea(box, false, ['a'], 5000, [], async () => { throw new Error('x'); }, 5)).rejects.toThrow(); vi.unstubAllGlobals(); });
+  it('n’invente aucun droit de passage', () => {
+    expect(tagsOf({ class: 'rail' })).toBeNull(); expect(tagsOf({ class: 'motorway' })).toBeNull(); expect(tagsOf({ class: 'path_construction', subclass: 'footway' })).toBeNull();
+    expect(wayProfile(tagsOf({ class: 'service', access: 'no' })!)).toBeNull(); expect(wayProfile(tagsOf({ class: 'path', subclass: 'cycleway' })!)).toBeNull();
+    expect(wayProfile(tagsOf({ class: 'path', subclass: 'footway', foot: 'private' })!)).toBeNull(); expect(wayProfile(tagsOf({ class: 'minor' })!)).not.toBeNull();
+  });
 });

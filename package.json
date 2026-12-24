@@ -1,6 +1,6 @@
 {
   "name": "runloop",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "",
   "main": "index.js",
   "directories": {
@@ -17,9 +17,11 @@
   "license": "ISC",
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@mapbox/vector-tile": "^3.0.0",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "leaflet": "^1.9.4",
     "maplibre-gl": "^6.23.1",
+    "pbf": "^5.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
