@@ -17,12 +17,13 @@ interface Props {
 export function Result({ list, index, setIndex, origin, pace, setPace, onBack, onStart, onFavorite, onAgain, toast }: Props) {
   const [sheet, setSheet] = useState<'streets' | 'export' | 'pace' | null>(null);
   const r = list[index], loop = r.kind !== 'aller-retour';
+  const [wide, setWide] = useState(false);
   const off = Math.abs(r.distance / r.target - 1) > 0.0105;
   const gpx = async () => { const o = await shareGpx(r); if (o === 'saved') toast(t.toast.gpx); setSheet(null); };
 
   return (
-    <main className="screen result">
-      <RouteMap line={r.line} origin={origin} />
+    <main className={`screen result ${wide ? 'wide' : ''}`}>
+      <RouteMap line={r.line} origin={origin} wide={wide} onWide={() => setWide(!wide)} />
       <button className="round back" onClick={onBack} aria-label={t.back}><Icon name="back" /></button>
       <div className="panel">
         {list.length > 1 && (

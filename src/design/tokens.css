@@ -8,6 +8,8 @@
   --neon:#aa4bfa;--lite:#c77aff;--tint:#321c4a;--glow:#aa4bfa66;
   /* States. Amber (doubtful GPS) and blue (runner on the map) complete the brand palette. */
   --ok:#40dfa0;--bad:#ff5b70;--warn:#ffb648;--warn-bg:#553005;--me:#3fa2ff;--me-halo:#3fa2ff44;
+  /* Dark map */
+  --map-land:#14121b;--map-water:#1b2740;--map-park:#16261f;--map-build:#1e1b28;--map-road:#3d384c;--map-main:#5a536e;--map-path:#6d6583;--map-text:#d3cddd;
   /* Type */
   --cond:'Barlow Condensed','Avenir Next Condensed',sans-serif;--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
   --t-xs:12px;--t-s:14px;--t-m:16px;--t-l:18px;--t-xl:22px;--t-2xl:28px;--t-3xl:36px;--t-4xl:48px;--t-5xl:60px;

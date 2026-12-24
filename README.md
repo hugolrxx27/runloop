@@ -19,8 +19,11 @@ PWA iPhone qui génère des boucles de course à pied depuis ta position. Aucun 
 - `brand/` : logos SVG et PNG, produits par `scripts/logo.py` puis `scripts/assets.mjs`.
 - Tout est stocké en mètres et en secondes ; kilomètres et miles n'existent qu'à l'affichage.
 
+## Carte
+Fond vectoriel sombre dessiné par `src/modules/routes/basemap.ts` (MapLibre, serveur gratuit OpenFreeMap, sans clé). Sans WebGL ou si ce serveur ne répond pas, l'app revient aux tuiles OpenStreetMap.
+
 ## Revenir en arrière
-L'étiquette `v1.1-sauvegarde` contient la version d'avant la V2. Les données du téléphone sont compatibles dans les deux sens.
+Les branches `sauvegarde-v…` contiennent chaque version publiée. Les données du téléphone sont compatibles dans les deux sens.
 
 ## Installer sur iPhone
 Ouvrir l'adresse dans Safari › Partager › Sur l'écran d'accueil.
