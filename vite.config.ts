@@ -1,17 +1,20 @@
 import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, minifySync } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const logo = JSON.parse(readFileSync('src/design/logo.json', 'utf8')); // the one official drawing
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+
+/** The opening is written straight into the page: it must run before the app is there. */
+const launch = () => readFileSync('src/launch/launch.html', 'utf8').replace('%SCRIPT%', () => minifySync('launch.js', readFileSync('src/launch/launch.js', 'utf8')).code);
 
 export default defineConfig({
   define: { __VERSION__: JSON.stringify(version) },
   base: './', // works at a domain root as well as under github.io/<repo>/
   worker: { format: 'es' },
   build: { target: ['es2022', 'safari16'] },
-  plugins: [react(), { name: 'logo-in-html', transformIndexHtml: (h) => h.replaceAll('%SYMBOL%', logo.symbol.d).replaceAll('%WORD%', logo.word.d) }, VitePWA({
+  plugins: [react(), { name: 'logo-in-html', transformIndexHtml: (h) => h.replace(/<!-- %LAUNCH%.*?-->/, () => launch()).replaceAll('%SYMBOL%', logo.symbol.d).replaceAll('%WORD%', logo.word.d) }, VitePWA({
     registerType: 'autoUpdate',
     includeAssets: ['apple-touch-icon.png', 'favicon.png', 'favicon.svg'],
     manifest: {

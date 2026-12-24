@@ -9,6 +9,9 @@
   /* States. Amber (doubtful GPS) and blue (runner on the map) complete the brand palette. */
   --ok:#40dfa0;--bad:#ff5b70;--warn:#ffb648;--warn-bg:#553005;--me:#3fa2ff;--me-halo:#3fa2ff44;
   /* Dark map */
+  /* Order of arrival on the home screen. */
+  --i:6;--c:0;
+  --sheen:rgb(255 255 255/.32);
   --map-land:#24232e;--map-water:#223a5a;--map-park:#223a31;--map-build:#2c2a38;--map-road:#4b475b;--map-main:#77708b;--map-text:#d0cadb;
   /* Type */
   --cond:'Barlow Condensed','Avenir Next Condensed',sans-serif;--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
