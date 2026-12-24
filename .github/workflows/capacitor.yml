@@ -1,0 +1,39 @@
+name: Essai Capacitor
+on: { push: { branches: [capacitor-essai] } }
+permissions: { contents: read }
+concurrency: { group: capacitor, cancel-in-progress: true }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run build && npx cap add android
+      - name: Autorisations de position
+        run: |
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>#' android/app/src/main/AndroidManifest.xml
+      - run: cd android && ./gradlew assembleDebug --no-daemon -q
+      - uses: actions/upload-artifact@v4
+        with: { name: runloop-android-essai, path: android/app/build/outputs/apk/debug/app-debug.apk }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, script: bash scripts/essai-android.sh }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: captures-android, path: shots, if-no-files-found: ignore }
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm run build && npx cap add ios
+      - run: bash scripts/essai-ios.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: captures-ios, path: shots, if-no-files-found: ignore }
