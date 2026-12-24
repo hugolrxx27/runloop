@@ -6,7 +6,7 @@ import type { Step } from '../../lib/loops';
 import { bestPace, splits, Tracker, type SavedRun, type Snapshot } from '../../lib/tracker';
 import { Icon } from '../../design/icons';
 import { RouteMap } from '../routes/RouteMap';
-import { Segmented } from '../../design/Segmented';
+import { useUnder } from '../../design/useUnder';
 import { Sheet } from '../../design/Sheet';
 import { paceSeries } from '../../lib/pace';
 import { splitsBy } from '../../lib/stats';
@@ -136,6 +136,7 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
   // Recomputed only when a new point is measured, and only where it is shown: the GPS never waits for a drawing.
   const pts = t.segments.reduce((n, s) => n + s.pts.length, 0), shown = mode === 'stats' || chart;
   const perf = useMemo(() => !shown ? null : { series: paceSeries(t.segments, t.metres), best: bestPace(t.segments, t.metres >= 1000 ? 500 : 200), splits: splitsBy({ track: t.segments, distance: t.metres, duration: t.active(Date.now()), splits: splits(t.segments, t.metres, t.active(Date.now())) }, unitMetres()) }, [t, pts, shown]);
+  const panel = useRef<HTMLDivElement>(null), under = useUnder(panel), pad = useMemo(() => ({ top: 110, bottom: under + 20 }), [under]);
   const shownPace = avgFirst ? avg : v;
   const show = (b: boolean) => { setBig(b); localStorage.setItem('runloop.view', b ? 'big' : 'map'); };
   const goal = farLabel(Math.round(route.target / 10) * 10);
@@ -153,15 +154,16 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
           : next ? <><b>{guided ? metres(next.at - along) : text.run.follow}</b><small>{guided ? text.turns[next.turn] + (next.street ? ` · ${place(next.street)}` : '') : text.run.noSteps}</small></> : null}</div>
       </div>
 
-      <Segmented label={text.run.view} value={mode} onChange={pick} options={(['run', 'stats', 'nav'] as Mode[]).map((m): [Mode, string] => [m, text.run.modes[m]])} />
-      {mapped && <RouteMap line={route.line} me={me} heading={me?.heading} ahead={next && guided && !off ? next.at - along : undefined} follow done={along} />}
-      <div className="tools">
-        {mode === 'run' && <button className="round" aria-label={big ? text.run.map : text.run.digits} onClick={() => show(!big)}><Icon name={big ? 'map' : 'digits'} /></button>}
-        <button className="round" aria-pressed={!mute} aria-label={mute ? text.run.voiceOn : text.run.voiceOff} onClick={() => { const x = !mute; setMute(x); if (x) { localStorage.setItem('runloop.mute', '1'); speechSynthesis?.cancel(); } else { localStorage.removeItem('runloop.mute'); say(text.say.voice); } }}><Icon name={mute ? 'mute' : 'sound'} /></button>
-        <button className="round" aria-label={text.run.pocket} onClick={() => setPocket(true)}><Icon name="lock" /></button>
+      {mapped && <RouteMap line={route.line} me={me} heading={me?.heading} ahead={next && guided && !off ? next.at - along : undefined} follow done={along} pad={pad} />}
+      <div className="hud">
+        <div className="modes" role="radiogroup" aria-label={text.run.view}>{(['run', 'stats', 'nav'] as Mode[]).map((m) => <button key={m} role="radio" aria-checked={m === mode} aria-label={text.run.modes[m]} onClick={() => pick(m)}><Icon name={{ run: 'shoe', stats: 'digits', nav: 'map' }[m]} size={20} />{m === mode && <span>{text.run.modes[m]}</span>}</button>)}</div>
+        <div className="tools">
+          {mode === 'run' && <button className="round" aria-label={big ? text.run.map : text.run.digits} onClick={() => show(!big)}><Icon name={big ? 'map' : 'big'} /></button>}
+          <button className="round" aria-pressed={!mute} aria-label={mute ? text.run.voiceOn : text.run.voiceOff} onClick={() => { const x = !mute; setMute(x); if (x) { localStorage.setItem('runloop.mute', '1'); speechSynthesis?.cancel(); } else { localStorage.removeItem('runloop.mute'); say(text.say.voice); } }}><Icon name={mute ? 'mute' : 'sound'} /></button>
+        </div>
       </div>
 
-      <div className="panel">
+      <div className="panel" ref={panel}>
         {mode !== 'stats' && <><div className="goal"><span>{text.run.goal(goal)}</span><span>{text.run.left} <b>{far(t.remaining)}</b></span></div>
         <div className="bar" role="progressbar" aria-label={text.run.progress} aria-valuenow={Math.round((along / t.nav.total) * 100)}><i style={{ width: `${Math.min(100, (along / t.nav.total) * 100)}%` }} /></div></>}
         {mode === 'stats' && perf && <div className="live-stats">
@@ -176,15 +178,16 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
           {perf.splits.length ? <Splits list={perf.splits} /> : <p className="soft">{text.run.noSplit(unit)}</p>}
         </div>}
         <div className="stats">
-          <div className="main dist"><b>{km(t.metres)}</b><small>{text.run.covered(unit)}</small></div>
+          <div className="main dist"><b>{km(t.metres)}<u>{unit}</u></b><small className="sr">{text.run.covered(unit)}</small></div>
           <div className="main"><b>{clock(sec)}</b><small>{text.run.clock}</small></div>
           {mode === 'run' && <button className="main" aria-label={`${avgFirst ? text.run.paceAvg : text.run.paceNow} ${paceOf(shownPace)}. ${text.run.swap}`} onClick={() => { localStorage.setItem('runloop.pacemode', avgFirst ? 'now' : 'avg'); setAvgFirst(!avgFirst); }}><b>{paceOf(shownPace)}</b><small>{avgFirst ? text.run.paceAvg : text.run.paceNow} /{unit}<Icon name="swap" size={14} /></small></button>}
         </div>
         {notice ? <p className="note" role="status">{notice}</p>
           : !awake ? <p className="note">{text.run.noLock}</p> : null}
-        <div className="two">
-          <button className={t.paused ? 'primary' : 'second'} onClick={toggle} disabled={t.started === null}><Icon name={t.paused ? 'play' : 'pause'} />{t.paused ? text.run.resume : text.run.pause}</button>
-          <button className="second" onClick={() => setQuit(true)}><Icon name="flag" />{text.run.finish}</button>
+        <div className="ctl">
+          <button onClick={() => setPocket(true)} aria-label={text.run.pocket}><i><Icon name="lock" /></i>{text.run.pocketShort}</button>
+          <button className={`main-btn ${t.paused ? 'go' : ''}`} onClick={toggle} disabled={t.started === null} aria-label={t.paused ? text.run.resume : text.run.pause}><Icon name={t.paused ? 'play' : 'pause'} size={36} /></button>
+          <button onClick={() => setQuit(true)}><i><Icon name="flag" /></i>{text.run.finish}</button>
         </div>
       </div>
 

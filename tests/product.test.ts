@@ -5,7 +5,7 @@ import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
 import { place, setLang, setUnit } from '../src/i18n';
 import { far, kmLabel, metres, pace, parseKm, speed } from '../src/lib/format';
-import { firstDay, splitsBy, weekOf, weekStart } from '../src/lib/stats';
+import { daysOf, firstDay, records, splitsBy, weekOf, weekStart, weeksOf } from '../src/lib/stats';
 
 vi.stubGlobal('document', { documentElement: {} });
 afterEach(() => { setLang('fr', false); setUnit('km', false); });
@@ -61,5 +61,18 @@ describe('statistiques', () => {
     const pts = Array.from({ length: 401 }, (_, i): [number, number, number, number] => [0, 0, i * 3, i * 10]);
     const s = splitsBy({ track: [{ via: 'start', paused: 0, pts }], distance: 4000, duration: 1200, splits: [] }, 1609.344);
     expect(s).toHaveLength(3); expect(s[0].metres).toBeCloseTo(1609.344); expect(s[0].seconds).toBeCloseTo(482.8, 0); expect(s.reduce((a, x) => a + x.seconds, 0)).toBeCloseTo(1200, 0);
+  });
+  it('range chaque course dans son jour et sa semaine, même au changement d’heure', () => {
+    const r = [{ at: at('2026-12-21T00:00'), distance: 3000 }, { at: at('2026-12-24T23:59'), distance: 5000 }, { at: at('2026-12-20T23:59'), distance: 7000 }];
+    expect(daysOf(r, at('2026-12-24T12:00'), 1)).toEqual([3000, 0, 0, 5000, 0, 0, 0]);
+    expect(weeksOf(r, at('2026-12-24T12:00'), 1, 3).map((w) => w.metres)).toEqual([0, 7000, 8000]);
+    expect(weeksOf(r, at('2026-10-28T12:00'), 1, 2).map((w) => new Date(w.from).getHours())).toEqual([0, 0]);
+  });
+  it('n’accorde un record que sur une distance mesurée d’une traite', () => {
+    const run = (id: string, cuts: number, pace: number) => { const per = Math.ceil(700 / cuts); return { id, at: 1, route: {}, duration: 6300 * pace, paused: 0, distance: 6300, estimated: 0, completed: true, best: null, splits: [], track: Array.from({ length: cuts }, (_, c) => ({ via: 'start', paused: 0, pts: Array.from({ length: per }, (_, i) => [0, 0, (c * per + i) * 9 * pace, (c * per + i) * 9]) })) } as never; };
+    const { over } = records([run('continue', 1, 0.36), run('coupee', 4, 0.3)], [1000, 5000, 10000]);
+    expect(over[0].best).toMatchObject({ id: 'coupee' }); expect(over[0].best!.seconds).toBeCloseTo(300, 0);
+    expect(over[1].best).toMatchObject({ id: 'continue' }); expect(over[1].best!.seconds).toBeCloseTo(1800, 0);
+    expect(over[2].best).toBeNull();
   });
 });

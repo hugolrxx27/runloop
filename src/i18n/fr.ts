@@ -42,7 +42,7 @@ export const fr = {
     runFull: 'Mémoire pleine : exporte cette course en GPX', noDelete: 'Suppression impossible', unfav: 'Retiré des favoris', fav: 'Ajouté à tes favoris', gpx: 'Fichier GPX enregistré', copied: 'Lien copié', noShare: 'Partage impossible sur cet appareil',
   },
   pending: { title: 'Course en cours', text: (d: string) => `L’app s’est fermée pendant ta course : ${d} sont conservés.`, save: 'Terminer et enregistrer' },
-  result: {
+  result: { place: 'départ et arrivée à ta position', placeShared: 'départ et arrivée au point partagé', at: (p: string) => `à ${p}`, short: { again: 'Autre parcours', save: 'Enregistrer', saved: 'Enregistré', streets: 'Rues', share: 'Partager' }, pin: 'Départ et arrivée',
     options: 'Parcours proposés', option: (i: number) => `Parcours ${i}`, shared: 'Parcours partagé', made: 'Parcours généré', time: 'Durée estimée', editPace: 'modifier l’allure',
     start: 'Départ', end: 'Arrivée', type: 'Type', here: 'Ma position', sharedPoint: 'Point partagé', loop: 'Boucle', outBack: 'Aller-retour',
     off: (d: string) => `Aucun parcours d’exactement ${d} n’existe ici. Voici le plus proche.`, noLoop: 'Les rues d’ici ne forment pas de boucle à cette distance : demi-tour à mi-chemin.',
@@ -60,7 +60,7 @@ export const fr = {
   /** The loop engine names unnamed ways in French; other languages translate them here. */
   places: {} as Record<string, string>,
   chart: { title: 'Allure', soon: 'Le graphique démarre après 100 m mesurés.', none: 'Course trop courte pour un graphique.', label: (p: string, u: string) => `Allure selon la distance, moyenne ${p} par ${u}`, hint: 'Touche la courbe pour lire une allure.', open: 'Agrandir le graphique', note: 'Allure mesurée au GPS sur les 100 derniers mètres, plus rapide en haut. En pointillés, ta moyenne. Un trou correspond à une pause ou à un signal perdu.' },
-  run: {
+  run: { pocketShort: 'Poche',
     modes: { run: 'Course', stats: 'Statistiques', nav: 'Navigation' }, view: 'Affichage', paceNow: 'allure actuelle', paceAvg: 'allure moyenne', swap: 'Changer d’allure affichée', speed: 'Vitesse', best: 'Meilleure allure', noSplit: (u: string) => `Le premier temps s’affichera après 1 ${u}.`,
     paused: ['En pause', 'Le chrono et la distance sont arrêtés.'], denied: ['GPS refusé', 'Réglages › Confidentialité et sécurité › Service de localisation › Sites Safari.'],
     lost: ['Signal GPS perdu', 'Continue. La distance manquante sera estimée au retour du signal.'], weak: 'GPS imprécis', weakStart: 'Le chrono partira dès que le signal sera bon.', weakOn: 'La mesure reprend dès que le signal est bon.',
@@ -86,7 +86,7 @@ export const fr = {
     open: (d: string) => `Voir le parcours de ${d}`, ran: (n: number) => `Couru ${n} fois`, received: 'Reçu', never: 'Pas encore couru', run: 'Relancer ce parcours', unfav: 'Retirer des favoris', addFav: 'Ajouter aux favoris', remove: 'Supprimer',
     ask: 'Supprimer ?', gone: (what: string) => `${what} : effacement définitif de ce téléphone.`, theRoute: (d: string) => `Le parcours de ${d}`, keep: 'Garder',
   },
-  progress: { title: 'Mes progrès', runs: 'Mes courses', total: 'Depuis le début', count: (n: number) => `course${s(n)}`, time: 'de course', empty: 'Tes courses s’enregistrent ici toutes seules, avec leur tracé et leurs statistiques.', open: (d: string) => `Voir la course de ${d}`, theRun: (d: string) => `La course de ${d}, son tracé et ses statistiques` },
+  progress: { weeks: 'Distance par semaine', weekOf: (d: string, v: string) => `Semaine du ${d} : ${v}`, records: 'Records personnels', fastest: (d: string) => `Meilleur ${d}`, farthest: 'Plus longue distance', longest: 'Plus longue durée', noRecord: (d: string) => `À partir de ${d} mesurés d’une traite`, title: 'Mes progrès', runs: 'Mes courses', total: 'Depuis le début', count: (n: number) => `course${s(n)}`, time: 'de course', empty: 'Tes courses s’enregistrent ici toutes seules, avec leur tracé et leurs statistiques.', open: (d: string) => `Voir la course de ${d}`, theRun: (d: string) => `La course de ${d}, son tracé et ses statistiques` },
   profile: {
     title: 'Profil', language: 'Langue', units: 'Unités', km: 'Kilomètres', mi: 'Miles', pace: 'Allure pour les durées estimées', voice: 'Annonces vocales', voiceText: 'Virages, sortie de parcours et temps à chaque étape.', on: 'Activées', off: 'Coupées',
     data: 'Tes données', dataText: 'Tes parcours et tes courses restent sur ce téléphone, sans compte ni copie en ligne. Supprimer l’app les efface : exporte en GPX les courses auxquelles tu tiens.', map: 'Cartes et rues', mapText: '© Contributeurs OpenStreetMap. Une carte peut contenir des erreurs : reste attentif sur la route.', version: (v: string) => `RUNLOOP ${v}`,

@@ -8,3 +8,6 @@ import { initPrefs } from './i18n';
 
 initPrefs();
 createRoot(document.getElementById('root')!).render(<App />);
+
+// Look for a new version at every opening. Left to itself the browser waits for a quiet moment, which the map on the home screen can postpone for a long time.
+if (import.meta.env.PROD) navigator.serviceWorker?.ready.then((r) => r.update()).catch(() => { /* offline: next time */ });

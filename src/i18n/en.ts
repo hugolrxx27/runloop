@@ -40,7 +40,7 @@ export const en: Dict = {
     runFull: 'Storage full: export this run as GPX', noDelete: 'Could not delete', unfav: 'Removed from favourites', fav: 'Added to your favourites', gpx: 'GPX file saved', copied: 'Link copied', noShare: 'Sharing is not possible on this device',
   },
   pending: { title: 'Run in progress', text: (d) => `The app closed during your run: ${d} are saved.`, save: 'Finish and save' },
-  result: {
+  result: { place: 'starts and ends at your location', placeShared: 'starts and ends at the shared point', at: (p: string) => `at ${p}`, short: { again: 'Another', save: 'Save', saved: 'Saved', streets: 'Streets', share: 'Share' }, pin: 'Start and finish',
     options: 'Suggested routes', option: (i) => `Route ${i}`, shared: 'Shared route', made: 'Your route', time: 'Estimated time', editPace: 'change pace',
     start: 'Start', end: 'Finish', type: 'Type', here: 'My location', sharedPoint: 'Shared point', loop: 'Loop', outBack: 'Out and back',
     off: (d) => `No route of exactly ${d} exists here. This is the closest.`, noLoop: 'The streets here do not form a loop of this length: turn around halfway.',
@@ -57,7 +57,7 @@ export const en: Dict = {
     Trottoir: 'Pavement', 'Passage piéton': 'Crossing', 'Chemin piéton': 'Footpath', 'Zone piétonne': 'Pedestrian area', 'Chemins et voies sans nom': 'Unnamed paths and streets', 'Reviens par le même chemin': 'Go back the same way',
   },
   chart: { title: 'Pace', soon: 'The chart starts after 100 m measured.', none: 'Run too short for a chart.', label: (p: string, u: string) => `Pace by distance, average ${p} per ${u}`, hint: 'Touch the line to read a pace.', open: 'Enlarge the chart', note: 'Pace measured by GPS over the last 100 m, faster at the top. The dashed line is your average. A gap is a pause or a lost signal.' },
-  run: {
+  run: { pocketShort: 'Pocket',
     modes: { run: 'Run', stats: 'Stats', nav: 'Map' }, view: 'View', paceNow: 'current pace', paceAvg: 'average pace', swap: 'Switch the pace shown', speed: 'Speed', best: 'Best pace', noSplit: (u: string) => `Your first split will appear after 1 ${u}.`,
     paused: ['Paused', 'Time and distance are stopped.'], denied: ['GPS not allowed', 'Settings › Privacy & Security › Location Services › Safari Websites.'],
     lost: ['GPS signal lost', 'Keep going. The missing distance will be estimated when the signal returns.'], weak: 'Weak GPS', weakStart: 'The timer will start once the signal is good.', weakOn: 'Tracking resumes once the signal is good.',
@@ -83,7 +83,7 @@ export const en: Dict = {
     open: (d) => `View the ${d} route`, ran: (n) => (n === 1 ? 'Run once' : `Run ${n} times`), received: 'Received', never: 'Not run yet', run: 'Run this route', unfav: 'Remove from favourites', addFav: 'Add to favourites', remove: 'Delete',
     ask: 'Delete?', gone: (what) => `${what} will be permanently deleted from this phone.`, theRoute: (d) => `The ${d} route`, keep: 'Keep',
   },
-  progress: { title: 'My progress', runs: 'My runs', total: 'All time', count: (n) => `run${s(n)}`, time: 'running', empty: 'Your runs are saved here automatically, with their track and statistics.', open: (d) => `View the ${d} run`, theRun: (d) => `The ${d} run, its track and statistics` },
+  progress: { weeks: 'Distance per week', weekOf: (d: string, v: string) => `Week of ${d}: ${v}`, records: 'Personal records', fastest: (d: string) => `Fastest ${d}`, farthest: 'Longest distance', longest: 'Longest time', noRecord: (d: string) => `Needs ${d} measured in one go`, title: 'My progress', runs: 'My runs', total: 'All time', count: (n) => `run${s(n)}`, time: 'running', empty: 'Your runs are saved here automatically, with their track and statistics.', open: (d) => `View the ${d} run`, theRun: (d) => `The ${d} run, its track and statistics` },
   profile: {
     title: 'Profile', language: 'Language', units: 'Units', km: 'Kilometres', mi: 'Miles', pace: 'Pace used for estimated times', voice: 'Voice announcements', voiceText: 'Turns, leaving the route, and time at each split.', on: 'On', off: 'Off',
     data: 'Your data', dataText: 'Your routes and runs stay on this phone, with no account and no online copy. Deleting the app erases them: export the runs you care about as GPX.', map: 'Maps and streets', mapText: '© OpenStreetMap contributors. Maps can contain mistakes: stay alert near traffic.', version: (v) => `RUNLOOP ${v}`,

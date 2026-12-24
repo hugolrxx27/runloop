@@ -17,8 +17,8 @@ export function Library({ tab, setTab, list, onOpen, onRun, onFavorite, onDelete
       <header><h1>{t.library.title}</h1></header>
       <div className="seg" role="tablist">{([['all', t.library.all], ['fav', t.library.fav]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
       {!shown.length && <div className="empty"><p>{tab === 'fav' ? t.library.emptyFav : t.library.emptyAll}</p>{tab !== 'fav' && <button className="second" onClick={onHome}>{t.library.generate}</button>}</div>}
-      <ul>{shown.map((r) => (
-        <li key={r.id} className="card route">
+      <ul className="gallery">{shown.map((r) => (
+        <li key={r.id} className="route">
           <button className="open" onClick={() => onOpen(r)} aria-label={t.library.open(far(r.distance))}>
             <Thumb line={r.line} />
             <span><b>{km(r.distance)}<i>{unit}</i></b><small>{day(r.at)} {t.at} {time(r.at)}</small><small>{r.runs ? t.library.ran(r.runs) : r.shared ? t.library.received : r.kind === 'aller-retour' ? t.result.outBack : t.library.never}</small></span>
