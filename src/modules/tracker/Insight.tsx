@@ -7,12 +7,13 @@ import { broken, compare, remark } from '../../lib/insight';
 
 export const SPANS = () => (unit === 'mi' ? [1609.344, 5000, 10000] : [1000, 5000, 10000]);
 export const spanName = (m: number) => (m === 1609.344 ? '1 mi' : `${m / 1000} km`);
-export function Insight({ run, runs }: { run: StoredRun; runs: StoredRun[] }) {
+/** quiet: no cheering when the runner has just reported pain. */
+export function Insight({ run, runs, quiet }: { run: StoredRun; runs: StoredRun[]; quiet?: boolean }) {
   const { word, rec, cmp } = useMemo(() => ({ word: remark(run, runs, SPANS()), rec: broken(run, runs, SPANS()), cmp: compare(run, runs) }), [run, runs, unit]);
   const x = t.insight, k = unitMetres() / 1000, gap = cmp ? Math.round(cmp.gap * k) : 0, lo = cmp && Math.min(...cmp.list.map((r) => r.pace)), hi = cmp && Math.max(...cmp.list.map((r) => r.pace));
   return (
     <>
-      {word && <p className="remark">{x[word]}</p>}
+      {word && !quiet && <p className="remark">{x[word]}</p>}
       {(rec.spans.length > 0 || rec.farthest > 0) && <section><h2>{x.records}</h2><ul className="gains">
         {rec.spans.map((s) => <li key={s.span}><span>{x.best(spanName(s.span))}</span><b>{clock(s.seconds)}</b><small className={s.gain ? 'good' : ''}>{s.gain ? x.gain(lapse(s.gain)) : x.firstTime}</small></li>)}
         {rec.farthest > 0 && <li><span>{x.farther}</span><b>{far(run.distance - run.estimated)}</b><small className="good">+{far(rec.farthest)}</small></li>}

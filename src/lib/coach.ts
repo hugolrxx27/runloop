@@ -168,6 +168,9 @@ export function lighten(p: Plan, today: string): Plan {
   }) };
 }
 
+/** False when the coming week is already as short as it gets. */
+export const canLighten = (p: Plan, now: number) => lighten(p, iso(now)).sessions.some((s, i) => s !== p.sessions[i]);
+
 export type Advice = { key: string; why: 'pain' | 'hard' | 'away' | 'missed' | 'much'; n: number };
 /** At most one proposal at a time, the most cautious first. None ever asks for more. */
 export function review(p: Plan, runs: Run[], now: number): Advice | null {
@@ -179,11 +182,11 @@ export function review(p: Plan, runs: Run[], now: number): Advice | null {
   const missed = past.filter((s) => open(s) && s.date < today && between(s.date, today) <= 7), lastRun = Math.max(p.created, ...runs.map((r) => r.at), ...past.filter((s) => s.manual).map((s) => dateOf(s.date).getTime()));
   if (now - lastRun >= 14 * DAY && past.some((s) => open(s))) return say('away', iso(lastRun), Math.floor((now - lastRun) / DAY));
   const hard = felt.slice(-3).filter((s) => s.feel === 'hard');
-  if (hard.length >= 2 && between(hard.at(-1)!.date, today) < 7) { const a = say('hard', hard.at(-1)!.id, hard.length); if (a) return a; }
+  if (hard.length >= 2 && between(hard.at(-1)!.date, today) < 7 && canLighten(p, now)) { const a = say('hard', hard.at(-1)!.id, hard.length); if (a) return a; }
   const week = past.filter((s) => between(s.date, today) <= 7 && s.date < today && !s.skipped);
   if (missed.length >= 2 && missed.length * 2 >= week.length) { const a = say('missed', missed[0].id, missed.length); if (a) return a; }
   const did = runs.filter((r) => now - r.at < 7 * DAY && r.at > p.created).reduce((s, r) => s + r.duration, 0), planned = past.filter((s) => between(s.date, today) < 7).reduce((s, x) => s + total(x), 0);
-  if (planned && did > planned * 1.4 && did - planned > 1800) return say('much', iso(now - (new Date(now).getDay() * DAY)), Math.round((did / planned - 1) * 100));
+  if (planned && did > planned * 1.4 && did - planned > 1800 && canLighten(p, now)) return say('much', iso(now - (new Date(now).getDay() * DAY)), Math.round((did / planned - 1) * 100));
   return null;
 }
 export function accept(p: Plan, a: Advice, now: number): Plan {

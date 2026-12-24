@@ -31,9 +31,8 @@ function Chat({ plan, setPlan, runs, pace, onSession, toast }: Props) {
   const [facts, setFacts] = useState<Facts>(store.facts);
   const [list, setList] = useState<Message[]>(() => {
     const old = store.messages(), c: Context = { facts: store.facts(), plan, runs, now: Date.now(), pace };
-    if (!old.length) return [{ ...said({ text: t.coach.hello, ask: 'goal', chips: t.coach.chips.goal('km') }) }];
-    const more = bring(c, old);
-    return more ? [...old, said(more)] : old;
+    const first = old.length ? old : [said({ text: t.coach.hello, ask: 'goal', chips: t.coach.chips.goal('km') })], more = bring(c, old);
+    return more ? [...first, said(more)] : first;
   });
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [info, setInfo] = useState(false), [wipe, setWipe] = useState(false), [days, setDays] = useState<string[]>([]);
   const [consent, setConsent] = useState<Consent>(() => localStorage.getItem('runloop.ai') as Consent), [ask, setAsk] = useState<string | null>(null);

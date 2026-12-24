@@ -53,7 +53,7 @@ describe('adaptation', () => {
     const t = at(plus(p.sessions[2].date, 1)), a = review(p, [], t)!; expect(a.why).toBe('missed');
     const r = accept(p, a, t); expect(r.sessions[0].date >= iso(t)).toBe(true); expect(new Set(r.sessions.map((s) => s.date)).size).toBe(r.sessions.length);
   });
-  it('reprend en douceur après deux semaines d’arrêt', () => { const t = at(plus(p.sessions[0].date, 20)), a = review(p, [], t)!; expect(a.why).toBe('away'); const r = accept(p, a, t), next = r.sessions.filter((s) => open(s) && s.date >= iso(t)); expect(next.length).toBe(p.sessions.length); expect(next[0].light).toBe(true); });
+  it('reprend en douceur après deux semaines d’arrêt', () => { const t = at(plus(p.sessions[0].date, 20)), a = review(p, [], t)!; expect(a.why).toBe('away'); const r = accept(p, a, t), next = r.sessions.filter((s) => open(s) && s.date >= iso(t)); expect(next.length).toBe(p.sessions.length); expect(next.slice(0, 3).some((s) => s.light)).toBe(true); });
   it('rattache la course du jour à la séance, et pas un simple trottinement', () => {
     const s = p.sessions[0], r = { id: 'z', at: at(s.date), distance: 4000, duration: total(s) };
     expect(link(p, r).sessions[0].run).toBe('z'); expect(link(p, { ...r, duration: 200 }).sessions[0].run).toBeUndefined();

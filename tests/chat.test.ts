@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
-import { brief, check, follow, guided, hurts, missing, planFor, read, wishesOf, type Context, type Facts, type Field } from '../src/lib/chat';
+import { brief, check, follow, guided, hurts, missing, planFor, read, think, wishesOf, type Context, type Facts, type Field } from '../src/lib/chat';
 import { adopt, apply, change, isDone, isHard, iso, total } from '../src/lib/coach';
 import { safeShape } from '../src/lib/card';
 import { dist } from '../src/lib/geo';
@@ -28,7 +28,7 @@ describe('discussion avec le coach', () => {
   it('comprend chaque réponse qu’il propose lui-même', () => { for (const [l, d] of [['fr', fr], ['en', en]] as const) { setLang(l, false); for (const [f, chips] of Object.entries(d.coach.chips)) for (const c of chips('km')) expect(read(f as Field, c), `${l} ${c}`).toBeDefined(); } });
   it('comprend des réponses libres', () => {
     expect(read('pace', '6:30')).toEqual({ pace: 390 }); expect(read('pace', '6min30 au km')).toEqual({ pace: 390 }); expect(read('max', '1h30')).toEqual({ max: 90 }); expect(read('days', 'mardi, jeudi et le week-end')).toEqual({ days: [0, 2, 4, 6] });
-    expect(read('longest', 'environ 4,5 km')).toEqual({ longest: 4500 }); expect(read('age', '34 ans')).toEqual({ age: 34 }); expect(read('limits', 'un genou fragile')).toEqual({ limits: 'un genou fragile' }); expect(read('goal', 'bof')).toBeUndefined();
+    expect(read('longest', 'environ 4,5 km')).toEqual({ longest: 4500 }); expect(read('age', '34 ans')).toEqual({ age: 34 }); expect(read('limits', 'un genou fragile')).toEqual({ limits: 'un genou fragile' }); expect(read('goal', 'bof')).toBeUndefined(); expect(read('days', 'merci, un marathon en mon honneur')).toBeUndefined();
   });
   it('ne redemande pas ce que les courses disent déjà', () => { const f = { goal: '10k', level: 'some' } as Facts; expect(missing(f, [])).toBe('longest'); expect(missing(f, [run('a', 2, 5)])).toBe('days'); });
   it('fait passer la douleur avant tout, sans jamais encourager à courir', () => {
@@ -56,9 +56,20 @@ describe('IA', () => {
   it('n’envoie jamais de position', () => { const s = JSON.stringify(brief({ ...withPlan(full, [run('a', 2, 5), run('b', 4, 5)]) })); expect(s).not.toMatch(/47\.2|-1\.55|line|track|street|lat|lon"/); expect(s.length).toBeLessThan(6000); });
   it('refuse ce qui sort du cadre', () => {
     const c = withPlan(); expect(check({ reply: '' }, c)).toBeNull(); expect(check('x', c)).toBeNull();
-    expect(check({ reply: 'ok', facts: { goal: 'ultra', days: [9, 2, 'x'], maxMinutes: 9999, age: -4, level: 'pro' } }, c)!.facts).toEqual({ days: [2] });
+    expect(check({ reply: 'ok', facts: { goal: 'ultra', days: [9, 2, 'x'], maxMinutes: 9999, age: -4, level: 'pro' } }, c, 'le mardi')!.facts).toEqual({ days: [2] });
     expect(check({ reply: 'ok', action: { type: 'move', from: c.plan.sessions[0].date, to: '2020-01-01' } }, c)!.card).toBeUndefined(); expect(check({ reply: 'ok', action: { type: 'postpone', days: 900 } }, c)!.card).toMatchObject({ op: { days: 7 } });
     expect(check({ reply: 'ok', action: { type: 'plan' } }, ctx({ facts: { goal: '10k' } }))!.card).toBeUndefined(); expect(check({ reply: 'ok', action: { type: 'plan' } }, c)!.card?.type).toBe('plan');
+  });
+  it('nettoie le texte et ne confie jamais une douleur à l’IA', async () => {
+    const r = check({ reply: '## Super\n**Bravo** !\n* un\n- deux', chips: ['Oui', 'Une suggestion bien trop longue pour tenir dans un bouton'] }, ctx(), '')!; expect(r.text).toBe('Super\nBravo !\n• un\n• deux'); expect(r.chips).toEqual(['Oui']);
+    const call = vi.fn(), real = globalThis.fetch; vi.stubGlobal('fetch', call); const p = await think([{ id: '1', at: 0, from: 'me', text: 'J’ai mal au tibia' }], ctx()); vi.stubGlobal('fetch', real);
+    expect(call).not.toHaveBeenCalled(); expect(p).toMatchObject({ text: fr.coach.say.pain, facts: { limits: 'J’ai mal au tibia' } }); expect(p.ai).toBeUndefined();
+  });
+  it('ne retient pas ce que l’IA invente', () => {
+    const made = { reply: 'ok', facts: { goal: '5k', level: 'new', longestKm: 5, paceSecondsPerKm: 300, days: [1, 3], maxMinutes: 60, gentleOnly: true, limits: 'genou', age: 30 } };
+    expect(check(made, ctx({ facts: { goal: '10k', level: 'some' } }), 'Merci, à bientôt')!.facts).toEqual({});
+    expect(check(made, ctx(), 'Je veux courir mon premier 5 km')!.facts).toEqual({ goal: '5k', level: 'new' }); expect(check(made, ctx(), 'j’ai 30 ans, le lundi et le jeudi')!.facts).toMatchObject({ age: 30, days: [1, 4] });
+    expect(check({ reply: 'ok', action: { type: 'plan' } }, ctx({ facts: { goal: '10k', level: 'some', max: 60 } }))!.text).toContain(fr.coach.ask.days);
   });
   const env = (run: () => unknown) => ({ ORIGINS: 'https://hugolrxx27.github.io', MODEL: 'm', AI: { run: vi.fn(async () => run()) } }), post = (body: unknown, origin = 'https://hugolrxx27.github.io') => new Request('https://x.dev', { method: 'POST', headers: { origin }, body: JSON.stringify(body) }), good = { lang: 'fr', messages: [{ role: 'user', content: 'salut' }], context: {} };
   it('le serveur filtre, répond et signale sa limite', async () => {

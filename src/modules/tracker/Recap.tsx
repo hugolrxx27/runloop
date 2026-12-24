@@ -30,7 +30,7 @@ export function Recap({ run: r, runs, session, onFeel, fresh, onBack, onAgain, t
           <div className="time"><small>{t.recap.time}</small><b>{clock(r.duration)}</b>{r.paused >= 1 && <small>{t.recap.paused(clock(r.paused))}</small>}</div>
         </div>
         {session && <FeelAsk value={session.feel} onPick={onFeel} />}
-        <Insight run={r} runs={runs} />
+        <Insight run={r} runs={runs} quiet={session?.feel === 'pain'} />
         <dl className="perf">
           <div><dt>{t.recap.avgPace}</dt><dd>{paceOf(v)}<i>/{unit}</i></dd></div>
           <div><dt>{t.recap.avgSpeed}</dt><dd>{speed(v)}<i>{speedUnit()}</i></dd></div>

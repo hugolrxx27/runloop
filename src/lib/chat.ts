@@ -5,7 +5,7 @@
  * Whoever speaks, plans come from coach.ts and nothing changes without the runner's tap.
  */
 import { t, unit } from '../i18n';
-import { apply, between, dateOf, easyPace, GOALS, iso, isDone, makePlan, nextOf, open, plus, progressOf, review, slots, spaced, stageOf, total, wiser, type Goal, type Level, type Op, type Plan, type Wishes } from './coach';
+import { apply, between, canLighten, dateOf, easyPace, GOALS, iso, isDone, makePlan, nextOf, open, plus, progressOf, review, slots, spaced, stageOf, total, wiser, type Goal, type Level, type Op, type Plan, type Wishes } from './coach';
 import { buckets, paceKm } from './insight';
 import { far, lapse, pace as showPace, unitMetres } from './format';
 import type { SavedRun } from './tracker';
@@ -38,10 +38,11 @@ function goalIn(s: string): Goal | undefined {
   if (has(s, 'regul', 'habit', 'forme', 'sante', 'consistent', 'fit', 'health')) return 'regular';
   return undefined;
 }
-const DAYS = [['dim', 'sun'], ['lun', 'mon'], ['mar', 'tue'], ['mer', 'wed'], ['jeu', 'thu'], ['ven', 'fri'], ['sam', 'sat']];
+/** Whole words only: "merci" is not Wednesday, and "mon" is Monday in English alone. */
+const DAYS = { fr: ['dim(anche)?', 'lun(di)?', 'mar(di)?', 'mer(credi)?', 'jeu(di)?', 'ven(dredi)?', 'sam(edi)?'], en: ['sun(day)?', 'mon(day)?', 'tue(s|sday)?', 'wed(nesday)?', 'thu(rs|rsday)?', 'fri(day)?', 'sat(urday)?'] };
 function daysIn(s: string): number[] | undefined {
   if (has(s, 'tous les jours', 'every day', 'n importe', 'any day')) return [0, 1, 2, 3, 4, 5, 6];
-  const d = DAYS.flatMap((w, i) => (has(s, ...w) ? [i] : []));
+  const d = DAYS[t.code === 'en' ? 'en' : 'fr'].flatMap((w, i) => (new RegExp(`(^|[^a-z])${w}s?(?![a-z])`).test(s) ? [i] : []));
   if (has(s, 'week-?end')) d.push(...[0, 6].filter((x) => !d.includes(x)));
   return d.length ? d.sort((a, b) => a - b) : undefined;
 }
@@ -93,15 +94,15 @@ function trend(runs: SavedRun[]) { const v = runs.filter((r) => r.distance >= 10
 
 /** One guided turn. `field` is the question the runner is answering, if any. */
 export function guided(text: string, c: Context, field?: Field): Reply {
-  const s = norm(text), x = t.coach.say, today = iso(c.now), plan = c.plan, next = nextOf(plan, today);
+  const s = norm(text), x = t.coach.say, today = iso(c.now), plan = c.plan, next = nextOf(plan, today), light = !!plan && canLighten(plan, c.now);
   const card = (op: Op): Card | undefined => (plan ? { type: 'change', op } : undefined);
-  if (hurts(text) && field !== 'limits') return { text: x.pain, card: next && card({ type: 'postpone', days: 7 }) };
+  if (hurts(text) && field !== 'limits') return { text: x.pain, card: next && card({ type: 'postpone', days: 7 }), facts: !plan && c.facts.limits === undefined ? { limits: text.slice(0, 120) } : undefined };
   if (field) {
     const got = read(field, text);
     if (got) { const facts = { ...c.facts, ...got }; return { ...follow({ ...c, facts }, field === 'limits' && facts.limits ? x.noted : ''), facts: got }; }
     if (!/\?/.test(text) && s.length < 40) return ask(field, t.coach.again);
   }
-  if (has(s, 'fatigue', 'creve', 'epuise', 'dur cette', 'tired', 'exhaust', 'worn')) return { text: next ? x.tired : x.tiredFree, card: next && card({ type: 'lighten' }) };
+  if (has(s, 'fatigue', 'creve', 'epuise', 'dur cette', 'tired', 'exhaust', 'worn')) return { text: light ? x.tired : x.tiredFree, card: light ? card({ type: 'lighten' }) : undefined };
   if (has(s, 'pas pu', 'rate', 'manque', 'loupe', 'missed', 'couldn t', 'skipped')) {
     const miss = plan?.sessions.filter((q) => open(q) && q.date < today && between(q.date, today) <= 7).at(-1), to = miss && slots(plan!, miss, today).find((q) => !q.tight);
     return miss && to ? { text: x.missed(t.coach.kinds[miss.kind].name, dayName(to.date)), card: card({ type: 'move', id: miss.id, to: to.date }) } : { text: x.missedNone };
@@ -111,7 +112,7 @@ export function guided(text: string, c: Context, field?: Field): Reply {
   if (has(s, 'jours', 'my days', 'change days', 'training days') && has(s, 'chang', 'modif', 'autres')) return { ...ask('days'), facts: { days: undefined } };
   if (has(s, 'duree', 'temps disponible', 'session length', 'available time') && has(s, 'chang', 'modif', 'duree')) return { ...ask('max'), facts: { max: undefined } };
   if (has(s, 'chang\\w* (d |mon |of |my )?(objectif|goal)', 'autre objectif', 'nouvel objectif', 'new goal')) return { ...ask('goal'), facts: { goal: undefined } };
-  if (has(s, 'allege', 'plus leger', 'lighter', 'moins dur')) return plan ? { text: x.lighten, card: card({ type: 'lighten' }) } : follow(c);
+  if (has(s, 'allege', 'plus leger', 'lighter', 'moins dur')) return plan ? light ? { text: x.lighten, card: card({ type: 'lighten' }) } : { text: x.lightest } : follow(c);
   if (has(s, 'indispo', 'vacances', 'absent', 'decale', 'pause d une', 'unavailable', 'holiday', 'vacation', 'postpone', 'away')) return plan ? { text: x.away, card: card({ type: 'postpone', days: 7 }) } : follow(c);
   if (has(s, 'modif', 'adapt', 'chang') && has(s, 'programme', 'plan', 'program', 'seance', 'session')) return plan ? { text: x.modify, chips: t.coach.modify } : follow(c);
   if (has(s, 'aujourd', 'today', 'quelle seance', 'which session', 'prochaine', 'next session', 'dois-je courir', 'should i run')) {
@@ -123,7 +124,7 @@ export function guided(text: string, c: Context, field?: Field): Reply {
   }
   if (has(s, 'repren', 'reprise', 'sans courir', 'after a (week|break)', 'without running', 'get back')) {
     const last = c.runs[0], d = last ? Math.floor((c.now - last.at) / 864e5) : null;
-    return { text: x.comeback(d), card: next && card({ type: 'lighten' }), chips: plan ? undefined : t.coach.start };
+    return { text: x.comeback(d), card: light ? card({ type: 'lighten' }) : undefined, chips: plan ? undefined : t.coach.start };
   }
   const goal = goalIn(s);
   if (goal) { const facts = { ...c.facts, goal }; return { ...follow({ ...c, facts }, x.goal(t.coach.goals[goal])), facts: { goal } }; }
@@ -163,11 +164,28 @@ export function brief(c: Context) {
     last30Days: (({ now: b }) => ({ km: r1(b.reduce((s, q) => s + q.metres, 0) / 1000), outings: b.reduce((s, q) => s + q.runs, 0) }))(buckets(c.runs, '30d', c.now)),
     plan: p && { goal: p.goal, ...progressOf(p), sessions: p.sessions.filter((s) => between(s.date, today) <= 7 && between(today, s.date) <= 14).map((s) => ({ date: s.date, kind: s.kind, minutes: Math.round(total(s) / 60), state: isDone(s) ? 'done' : s.skipped ? 'skipped' : s.date < today ? 'missed' : 'planned', felt: s.feel })) } };
 }
+/** The chat shows text, not markup. */
+const plain = (s: string) => s.replace(/\*\*|__|`/g, '').replace(/^#+ */gm, '').replace(/^\s*[*-] +/gm, '• ').trim();
+/** Models invent: a fact only counts when the runner's own words carry it. */
+function grounded(f: Facts, words: string, known: Facts): Facts {
+  const s = norm(words), nums = [...s.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(',', '.'))), out: Facts = {}, said = (v: number) => nums.some((n) => Math.abs(n - v) < 0.06);
+  if (f.goal && (goalIn(s) || !known.goal)) out.goal = goalIn(s) ?? f.goal;
+  if (f.level && (read('level', words) || !known.level)) out.level = read('level', words)?.level ?? f.level;
+  const race = { '5k': 5, '10k': 10, half: 21, marathon: 42 }[goalIn(s) as string] ?? 0; // naming a goal is not having run it
+  if (f.longest !== undefined && (!race || Math.abs(f.longest / 1000 - race) > 1.2) && (said(f.longest / 1000) || said(f.longest / 1609.344))) out.longest = f.longest;
+  if (f.pace !== undefined && (f.pace ? /\d ?(:|min|m|h|')/.test(s) : dunno(s) || no(s))) out.pace = f.pace;
+  const d = daysIn(s); if (f.days && d) out.days = d;
+  if (f.max !== undefined && (said(f.max) || /\d ?h/.test(s) || has(s, 'heure', 'hour'))) out.max = f.max;
+  if (f.soft !== undefined && read('soft', words)) out.soft = f.soft;
+  if (f.limits !== undefined && (f.limits ? norm(f.limits).split(' ').some((w) => w.length > 3 && s.includes(w)) : no(s) || has(s, 'rien', 'aucun', 'nothing', 'pas de ', 'no '))) out.limits = f.limits;
+  if (f.age !== undefined && (f.age ? said(f.age) : dunno(s))) out.age = f.age;
+  return out;
+}
 /** The AI only suggests; every value is checked here before the app shows it. */
-export function check(raw: unknown, c: Context): Reply | null {
+export function check(raw: unknown, c: Context, words = ''): Reply | null {
   const o = raw as { reply?: unknown; facts?: Record<string, unknown>; action?: { type?: string; days?: unknown; from?: unknown; to?: unknown }; chips?: unknown };
   if (typeof o?.reply !== 'string' || !o.reply.trim()) return null;
-  const f = o.facts ?? {}, facts: Facts = {}, n = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && v >= lo && v <= hi ? v : undefined);
+  const f = o.facts ?? {}; let facts: Facts = {}; const n = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && v >= lo && v <= hi ? v : undefined);
   if (GOALS.includes(f.goal as Goal)) facts.goal = f.goal as Goal;
   if (['new', 'some', 'steady'].includes(f.level as string)) facts.level = f.level as Level;
   const longest = n(f.longestKm, 0, 100), speed = n(f.paceSecondsPerKm, 150, 900) ?? (f.paceSecondsPerKm === 0 ? 0 : undefined), max = n(f.maxMinutes, 15, 300), age = n(f.age, 10, 100) ?? (f.age === 0 ? 0 : undefined);
@@ -176,24 +194,25 @@ export function check(raw: unknown, c: Context): Reply | null {
   if (Array.isArray(f.days)) { const d = [...new Set(f.days.filter((v): v is number => Number.isInteger(v) && v >= 0 && v <= 6))].sort(); if (d.length) facts.days = d; }
   if (typeof f.gentleOnly === 'boolean') facts.soft = f.gentleOnly;
   if (typeof f.limits === 'string') facts.limits = f.limits.slice(0, 200);
-  const all = { ...c, facts: { ...c.facts, ...facts } }, a = o.action, out: Reply = { ai: true, text: o.reply.trim().slice(0, 2500), facts, chips: Array.isArray(o.chips) ? o.chips.filter((v): v is string => typeof v === 'string' && !!v.trim()).map((v) => v.slice(0, 60)).slice(0, 4) : undefined };
+  facts = grounded(facts, words, c.facts);
+  const all = { ...c, facts: { ...c.facts, ...facts } }, a = o.action, out: Reply = { ai: true, text: plain(o.reply).slice(0, 2500), facts, chips: Array.isArray(o.chips) ? o.chips.filter((v): v is string => typeof v === 'string' && !!v.trim() && v.length <= 34).slice(0, 4) : undefined };
   const today = iso(c.now), p = c.plan, day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '');
-  if (a?.type === 'plan') { const need = missing(all.facts, c.runs); if (need && ['goal', 'level', 'days', 'max'].includes(need)) { out.text += `\n\n${t.coach.ask[need]}`; out.chips = t.coach.chips[need](unit); } else out.card = { type: 'plan', wishes: wishesOf({ ...all, facts: { soft: false, limits: '', ...all.facts } }).wishes }; }
-  else if (p && a?.type === 'lighten') out.card = { type: 'change', op: { type: 'lighten' } };
+  if (a?.type === 'plan') { const need = (['goal', 'level', 'days', 'max'] as const).find((k) => all.facts[k] === undefined); if (need) { out.text += `\n\n${t.coach.ask[need]}`; out.chips = t.coach.chips[need](unit); } else out.card = { type: 'plan', wishes: wishesOf({ ...all, facts: { soft: false, limits: '', ...all.facts } }).wishes }; }
+  else if (p && a?.type === 'lighten' && canLighten(p, c.now)) out.card = { type: 'change', op: { type: 'lighten' } };
   else if (p && a?.type === 'postpone') out.card = { type: 'change', op: { type: 'postpone', days: Math.round(n(a.days, 1, 28) ?? 7) } };
   else if (p && a?.type === 'move') { const s = p.sessions.find((q) => q.date === day(a.from) && !isDone(q)); if (s && slots(p, s, today).some((q) => q.date === day(a.to) && !q.tight)) out.card = { type: 'change', op: { type: 'move', id: s.id, to: day(a.to) } }; }
   else if (p && a?.type === 'session') { const s = nextOf(p, today); if (s) out.card = { type: 'session', id: s.id }; }
   return out;
 }
 export async function think(history: Message[], c: Context, signal?: AbortSignal): Promise<Reply> {
+  // Pain is never left to the AI: models name injuries. The fixed, careful answer is used instead.
+  const last = history.at(-1);
+  if (last && hurts(last.text)) return guided(last.text, c);
   const messages = history.slice(-14).map((m) => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text.slice(0, 1200) }));
   const r = await fetch(AI_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: t.code, messages, context: brief(c) }), signal: signal ?? AbortSignal.timeout(45000) });
   if (!r.ok) throw new Error(r.status === 429 ? 'busy' : 'down');
-  const out = check(await r.json(), c);
+  const out = check(await r.json(), c, history.at(-1)?.text);
   if (!out) throw new Error('down');
-  // Pain is never left to the AI alone.
-  const last = history.at(-1);
-  if (last && hurts(last.text)) { out.text = `${t.coach.say.pain}\n\n${out.text}`; out.card = nextOf(c.plan, iso(c.now)) ? { type: 'change', op: { type: 'postpone', days: 7 } } : undefined; }
   return out;
 }
 export const opText = (p: Plan, op: Op): string => { const o = t.coach.ops; if (op.type === 'move') { const s = p.sessions.find((q) => q.id === op.id); return s ? o.move(t.coach.kinds[s.kind].name, dayName(s.date), dayName(op.to)) : ''; } return op.type === 'postpone' ? o.postpone(op.days) : op.type === 'lighten' ? o.lighten : o[op.advice.why]; };
