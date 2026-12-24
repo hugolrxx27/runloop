@@ -17,4 +17,6 @@
   --r-xs:4px;--r-s:8px;--r-m:14px;--r-l:20px;--r-xl:30px;--r-pill:99px;
   /* Height hidden by a floating panel, set by the map while it runs. */
   --under:36px;
+  /* Height hidden by the phone's keyboard. */
+  --keys:0px;
   --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}

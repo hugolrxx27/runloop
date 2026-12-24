@@ -1,11 +1,13 @@
 // Reference language. Every other language must have the same shape, or the build fails.
+import { coach } from './fr.coach';
 import type { Turn } from '../lib/loops';
 import type { GpsStatus } from '../lib/gps';
 const s = (n: number) => (n > 1 ? 's' : '');
 
 export const fr = {
   code: 'fr', name: 'Français', locale: 'fr-FR', voice: 'fr-FR', decimal: ',',
-  tabs: { home: 'Accueil', routes: 'Parcours', progress: 'Progrès' },
+  tabs: { home: 'Accueil', routes: 'Parcours', coach: 'Coach', progress: 'Progrès' },
+  coach,
   close: 'Fermer', back: 'Retour', cancel: 'Annuler', retry: 'Réessayer', at: 'à',
   home: {
     title: 'Prêt pour ta prochaine course ?', profile: 'Profil et réglages', refresh: 'Actualiser ma position', distances: 'Distances',
@@ -86,7 +88,15 @@ export const fr = {
     open: (d: string) => `Voir le parcours de ${d}`, ran: (n: number) => `Couru ${n} fois`, received: 'Reçu', never: 'Pas encore couru', run: 'Relancer ce parcours', unfav: 'Retirer des favoris', addFav: 'Ajouter aux favoris', remove: 'Supprimer',
     ask: 'Supprimer ?', gone: (what: string) => `${what} : effacement définitif de ce téléphone.`, theRoute: (d: string) => `Le parcours de ${d}`, keep: 'Garder',
   },
-  progress: { weeks: 'Distance par semaine', weekOf: (d: string, v: string) => `Semaine du ${d} : ${v}`, records: 'Records personnels', fastest: (d: string) => `Meilleur ${d}`, farthest: 'Plus longue distance', longest: 'Plus longue durée', noRecord: (d: string) => `À partir de ${d} mesurés d’une traite`, title: 'Mes progrès', runs: 'Mes courses', total: 'Depuis le début', count: (n: number) => `course${s(n)}`, time: 'de course', empty: 'Tes courses s’enregistrent ici toutes seules, avec leur tracé et leurs statistiques.', open: (d: string) => `Voir la course de ${d}`, theRun: (d: string) => `La course de ${d}, son tracé et ses statistiques` },
+  insight: {
+    first: 'Ta première course enregistrée. Le plus dur est fait, tu es lancé !', record: 'Record personnel battu : tes chiffres le prouvent.', farthest: 'Tu n’avais jamais couru aussi loin.', faster: 'Plus rapide que ta moyenne sur ce type de sortie.', even: 'Allure très régulière du début à la fin : c’est la bonne façon de gérer son effort.', finish: 'Tu as fini plus vite que tu n’as commencé : effort bien géré.',
+    records: 'Records du jour', best: (d: string) => `Meilleur ${d}`, gain: (d: string) => `−${d}`, firstTime: 'première fois', farther: 'Plus longue distance', compare: 'Par rapport à tes sorties', same: 'Sur ce même parcours', close: 'Sur une distance proche', faster2: (d: string) => `${d} plus rapide`, slower2: (d: string) => `${d} plus lent`, equal: 'Comme d’habitude', of: (n: number, u: string) => `que la moyenne de ${n === 1 ? 'ta sortie précédente' : `tes ${n} dernières`}, par ${u}`, now: 'Celle-ci',
+  },
+  card: { title: 'Partager ma course', open: 'Partager une image', format: 'Format', story: 'Story', square: 'Carré', portrait: 'Portrait', route: 'Tracé', on: 'Avec', off: 'Sans', safe: 'Aucune carte ni nom de rue. Les abords de ton départ et de ton arrivée sont masqués.', noRoute: 'Tracé trop court pour masquer ton départ : il n’apparaît pas.', share: 'Partager l’image', saved: 'Image enregistrée', label: 'Aperçu de l’image à partager' },
+  badges: { title: 'Badges', got: (d: string) => `Obtenu le ${d}`, challenges: 'Défis du mois', note: 'À ton rythme. Un jour de repos ne fait rien perdre.', done: 'Réussi',
+    names: { km1: 'Premier kilomètre', km5: 'Premier 5 km', km10: 'Premier 10 km', half: 'Premier semi', runs10: '10 courses', runs50: '50 courses', total100: '100 km en tout', loops5: '5 boucles différentes', weeks4: '4 semaines de suite' } as Record<string, string>, tasks: { outings: 'Courir 8 fois', loops: 'Découvrir 3 nouvelles boucles', steady: 'Courir 4 semaines différentes' } as Record<string, string> },
+  target: { title: 'Mon objectif', set: 'Fixer un objectif personnel', far: 'Courir d’une traite', month: 'Distance du mois', done: 'Objectif atteint', none: 'Supprimer l’objectif', best: (d: string) => `meilleure sortie ${d}` },
+  progress: { hint: 'Touche ou glisse sur les colonnes pour lire une distance.', range: 'Période', ranges: { '7d': '7 jours', '30d': '30 jours', '3m': '3 mois', '12m': '12 mois' }, distance: 'Distance', evolution: 'Allure moyenne', month: 'Ce mois-ci', than: (d: string, p: string) => `${d} les ${p} d’avant`, noPace: 'Il faut au moins deux périodes avec une course pour tracer une évolution.', noRun: 'Aucune course sur cette période.', paceNote: 'Plus rapide en haut. Une période sans course ne compte pas.', outings: 'sorties', weeks: 'Distance par semaine', weekOf: (d: string, v: string) => `Semaine du ${d} : ${v}`, records: 'Records personnels', fastest: (d: string) => `Meilleur ${d}`, farthest: 'Plus longue distance', longest: 'Plus longue durée', noRecord: (d: string) => `À partir de ${d} mesurés d’une traite`, title: 'Mes progrès', runs: 'Mes courses', total: 'Depuis le début', count: (n: number) => `course${s(n)}`, time: 'de course', empty: 'Tes courses s’enregistrent ici toutes seules, avec leur tracé et leurs statistiques.', open: (d: string) => `Voir la course de ${d}`, theRun: (d: string) => `La course de ${d}, son tracé et ses statistiques` },
   profile: {
     title: 'Profil', language: 'Langue', units: 'Unités', km: 'Kilomètres', mi: 'Miles', pace: 'Allure pour les durées estimées', voice: 'Annonces vocales', voiceText: 'Virages, sortie de parcours et temps à chaque étape.', on: 'Activées', off: 'Coupées',
     data: 'Tes données', dataText: 'Tes parcours et tes courses restent sur ce téléphone, sans compte ni copie en ligne. Supprimer l’app les efface : exporte en GPX les courses auxquelles tu tiens.', map: 'Cartes et rues', mapText: '© Contributeurs OpenStreetMap. Une carte peut contenir des erreurs : reste attentif sur la route.', version: (v: string) => `RUNLOOP ${v}`,

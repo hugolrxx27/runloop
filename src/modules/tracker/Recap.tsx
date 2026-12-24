@@ -11,9 +11,12 @@ import { PaceChart } from './PaceChart';
 import { Splits } from './Splits';
 import { useUnder } from '../../design/useUnder';
 import { Sheet } from '../../design/Sheet';
+import type { Feel, Session } from '../../lib/coach';
+import { FeelAsk, Insight } from './Insight';
+import { ShareCard } from './ShareCard';
 
-export function Recap({ run: r, fresh, onBack, onAgain, toast }: { run: StoredRun; fresh: boolean; onBack: () => void; onAgain: () => void; toast: (s: string) => void }) {
-  const [splits, setSplits] = useState(false), [wide, setWide] = useState(false);
+export function Recap({ run: r, runs, session, onFeel, fresh, onBack, onAgain, toast }: { run: StoredRun; runs: StoredRun[]; session?: Session; onFeel: (f: Feel) => void; fresh: boolean; onBack: () => void; onAgain: () => void; toast: (s: string) => void }) {
+  const [splits, setSplits] = useState(false), [wide, setWide] = useState(false), [card, setCard] = useState(false);
   const v = r.duration ? r.distance / r.duration : null, list = splitsBy(r, unitMetres());
   const series = useMemo(() => paceSeries(r.track, r.distance), [r]);
   const panel = useRef<HTMLDivElement>(null), under = useUnder(panel), pad = useMemo(() => ({ top: 80, bottom: wide ? 40 : under + 26 }), [wide, under]);
@@ -26,6 +29,8 @@ export function Recap({ run: r, fresh, onBack, onAgain, toast }: { run: StoredRu
           <div><h1>{fresh ? t.recap.fresh : `${day(r.at, r.tz)} ${t.at} ${time(r.at, r.tz)}`}</h1><p className="big">{km(r.distance)}<span>{unit}</span></p></div>
           <div className="time"><small>{t.recap.time}</small><b>{clock(r.duration)}</b>{r.paused >= 1 && <small>{t.recap.paused(clock(r.paused))}</small>}</div>
         </div>
+        {session && <FeelAsk value={session.feel} onPick={onFeel} />}
+        <Insight run={r} runs={runs} />
         <dl className="perf">
           <div><dt>{t.recap.avgPace}</dt><dd>{paceOf(v)}<i>/{unit}</i></dd></div>
           <div><dt>{t.recap.avgSpeed}</dt><dd>{speed(v)}<i>{speedUnit()}</i></dd></div>
@@ -34,12 +39,14 @@ export function Recap({ run: r, fresh, onBack, onAgain, toast }: { run: StoredRu
         </dl>
         {r.estimated >= 10 && <p className="note">{t.recap.estimated(metres(r.estimated))}</p>}
         {series.length > 0 && <section className="chart-card"><strong>{t.chart.title} /{unit}</strong><PaceChart series={series} total={r.distance} average={v && 1000 / v} height={210} touch /><p className="soft">{t.chart.note}</p></section>}
-        <button className="primary" onClick={onAgain}><Icon name="play" />{t.recap.again}</button>
+        <button className="primary" onClick={() => setCard(true)}><Icon name="share" />{t.card.open}</button>
         <div className="links">
+          <button onClick={onAgain}><Icon name="play" size={20} />{t.recap.again}</button>
           {list.length > 0 && <button onClick={() => setSplits(true)}><Icon name="digits" size={20} />{t.recap.splits(unit)}</button>}
           <button onClick={async () => { if ((await shareRun(r)) === 'saved') toast(t.toast.gpx); }}><Icon name="share" size={20} />{t.recap.gpx}</button>
         </div>
       </div>
+      {card && <ShareCard run={r} onClose={() => setCard(false)} toast={toast} />}
       {splits && <Sheet title={t.recap.splits(unit)} onClose={() => setSplits(false)}>
         <Splits list={list} />
       </Sheet>}

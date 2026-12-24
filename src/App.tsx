@@ -11,6 +11,9 @@ import type { Line } from './lib/signature';
 import { Tracker, type SavedRun, type Snapshot } from './lib/tracker';
 import { Icon } from './design/icons';
 import { Sheet } from './design/Sheet';
+import { change, iso, link, loadPlan, nextOf, savePlan, unlink, type Plan, type Session } from './lib/coach';
+import { Coach } from './modules/coach/Coach';
+import { SessionSheet } from './modules/coach/SessionSheet';
 import { GoalSheet, Home } from './modules/home/Home';
 import { Profile } from './modules/profile/Profile';
 import { Progress as Outings } from './modules/progress/Progress';
@@ -20,7 +23,7 @@ import { Result } from './modules/routes/Result';
 import { Recap } from './modules/tracker/Recap';
 import { clearLive, MIN_RUN, Run, savedLive, say, type Live } from './modules/tracker/Run';
 
-type View = 'home' | 'library' | 'progress' | 'profile' | 'result' | 'run' | 'recap';
+type View = 'home' | 'library' | 'coach' | 'progress' | 'profile' | 'result' | 'run' | 'recap';
 const num = (k: string, d: number) => Number(localStorage.getItem(k)) || d;
 
 export function App() {
@@ -28,11 +31,12 @@ export function App() {
   const [view, setView] = useState<View>('home');
   const [km, setKmState] = useState(() => num('runloop.km', unit === 'mi' ? 3 * 1.609344 : 5)), [pace, setPaceState] = useState(() => num('runloop.pace', 480));
   const [saved, setSaved] = useState<SavedRoute[]>([]);
-  const [set, setSet] = useState<{ list: SavedRoute[]; index: number; origin: Fix | null; fresh: boolean } | null>(null);
+  const [set, setSet] = useState<{ list: SavedRoute[]; index: number; origin: Fix | null; fresh: boolean; session?: string } | null>(null);
   const [busy, setBusy] = useState<Progress | 'gps' | null>(null), [error, setError] = useState<string | null>(null);
   const [goal, setGoalState] = useState(() => num('runloop.goal', 0)), [askGoal, setAskGoal] = useState(false), [, repaint] = useReducer((n: number) => n + 1, 0);
-  const [toast, setToast] = useState(''), [run, setRun] = useState<{ route: SavedRoute; resume: Snapshot | null } | null>(null), [pend, setPend] = useState<Live | null>(null);
+  const [toast, setToast] = useState(''), [run, setRun] = useState<{ route: SavedRoute; resume: Snapshot | null; session?: string } | null>(null), [pend, setPend] = useState<Live | null>(null);
   const [outings, setOutings] = useState<StoredRun[]>([]), [recap, setRecap] = useState<{ run: StoredRun; fresh: boolean } | null>(null), [tab, setTab] = useState<LibTab>('all');
+  const [plan, setPlanState] = useState<Plan | null>(loadPlan), [look, setLook] = useState<string | null>(null), setPlan = (p: Plan | null) => { setPlanState(p); try { savePlan(p); } catch { setToast(t.toast.full); } };
   const abort = useRef<AbortController | null>(null), proposed = useRef<Line[]>([]);
 
   const prepared = useRef(false);
@@ -76,7 +80,7 @@ export function App() {
   const store = (r: SavedRoute) => { setSaved((all) => [r, ...all.filter((x) => x.id !== r.id)].sort((a, b) => b.at - a.at)); routes.put(r).then(routes.trim).catch(() => setToast(t.toast.full)); };
   const patch = (r: SavedRoute) => { store(r); setSet((s) => s && { ...s, list: s.list.map((x) => (x.id === r.id ? r : x)) }); };
 
-  const start = async (from?: Fix, target = km * 1000) => {
+  const start = async (from?: Fix, target = km * 1000, session?: string) => {
     if (abort.current) return;
     const ctl = (abort.current = new AbortController());
     setError(null);
@@ -93,7 +97,7 @@ export function App() {
       const { loops } = await generate({ start: { lat: f.lat, lon: f.lon }, target, avoid: [...proposed.current.slice(-6), ...done, ...near].slice(0, 14), seed: Date.now() % 1e9 }, setBusy, ctl.signal);
       const list = loops.map((l, i): SavedRoute => ({ ...l, id: crypto.randomUUID(), at: Date.now() - i, target, favorite: false, runs: 0 }));
       proposed.current.push(...loops.map((l) => l.line));
-      setSet({ list, index: 0, origin: f, fresh: true });
+      setSet({ list, index: 0, origin: f, fresh: true, session });
       store(list[0]);
       go('result', view === 'result');
     } catch (e) {
@@ -102,15 +106,17 @@ export function App() {
     } finally { setBusy(null); abort.current = null; }
   };
 
-  const launch = (route: SavedRoute, resume: Snapshot | null = null) => {
+  const launch = (route: SavedRoute, resume: Snapshot | null = null, session?: string) => {
     if (!saved.some((x) => x.id === route.id)) store(route);
     if (!resume) clearLive();
     say(resume ? t.say.resume : t.say.go);
-    setRun({ route, resume }); setPend(null); go('run');
+    if (!resume) { if (session) localStorage.setItem('runloop.live.session', session); else localStorage.removeItem('runloop.live.session'); }
+    setRun({ route, resume, session: session ?? (resume ? localStorage.getItem('runloop.live.session') ?? undefined : undefined) }); setPend(null); go('run');
   };
   const endRun = (done: SavedRun, fresh = true) => {
     const run: StoredRun = { ...done, tz: Intl.DateTimeFormat().resolvedOptions().timeZone };
     const keep = run.distance >= MIN_RUN;
+    const mine = localStorage.getItem('runloop.live.session') ?? undefined; localStorage.removeItem('runloop.live.session');
     setRun(null); setPend(null);
     if (!keep) { clearLive(); setToast(t.toast.short); go('home', true); return; }
     setOutings((all) => [run, ...all.filter((x) => x.id !== run.id)].sort((a, b) => b.at - a.at));
@@ -118,36 +124,40 @@ export function App() {
     runStore.put(run).then(clearLive).catch(() => setToast(t.toast.runFull));
     const known = saved.find((x) => x.id === run.route.id);
     if (known) patch({ ...known, runs: known.runs + 1 });
+    if (plan) setPlan(link(plan, run, plan.sessions.some((x) => x.id === mine) ? mine : undefined));
     setRecap({ run, fresh }); go('recap', view === 'run');
   };
   const closePending = (l: Live) => { const k = new Tracker(l.route, l.snap); endRun(k.finish(crypto.randomUUID(), l.route, k.lastSeen)); };
-  const main = view === 'home' || view === 'library' || view === 'progress';
+  const main = view === 'home' || view === 'library' || view === 'coach' || view === 'progress';
+  const current = plan?.sessions.find((x) => x.id === look), done = recap && plan?.sessions.find((x) => x.run === recap.run.id);
   return (
     <>
-      {(view === 'home' || (view === 'result' && !set) || (view === 'recap' && !recap) || (view === 'run' && !run)) && <Home gps={gps} km={km} setKm={setKm} goal={goal} onGoal={() => setAskGoal(true)} runs={outings} routes={saved} onGenerate={start} onLaunch={(r) => launch(r)} onOpenRun={(r) => { setRecap({ run: r, fresh: false }); go('recap'); }} onProfile={() => go('profile')} />}
+      {(view === 'home' || (view === 'result' && !set) || (view === 'recap' && !recap) || (view === 'run' && !run)) && <Home gps={gps} km={km} setKm={setKm} goal={goal} onGoal={() => setAskGoal(true)} runs={outings} routes={saved} session={nextOf(plan, iso(Date.now()))} onSession={(x) => setLook(x.id)} onGenerate={start} onLaunch={(r) => launch(r)} onOpenRun={(r) => { setRecap({ run: r, fresh: false }); go('recap'); }} onProfile={() => go('profile')} />}
       {view === 'profile' && <Profile pace={pace} setPace={setPace} onChange={repaint} onBack={() => history.back()} />}
       {view === 'progress' && <Outings runs={outings} goal={goal} onGoal={() => setAskGoal(true)} onHome={() => go('home', true)} onRun={(r) => launch(r)}
         onOpen={(r) => { setRecap({ run: r, fresh: false }); go('recap'); }}
-        onDelete={(r) => { runStore.remove(r.id).catch(() => setToast(t.toast.noDelete)); setOutings((a) => a.filter((x) => x.id !== r.id)); }} />}
+        onDelete={(r) => { runStore.remove(r.id).catch(() => setToast(t.toast.noDelete)); setOutings((a) => a.filter((x) => x.id !== r.id)); if (plan) setPlan(unlink(plan, r.id)); }} />}
+      {view === 'coach' && <Coach plan={plan} setPlan={setPlan} runs={outings} pace={pace} onSession={(x) => setLook(x.id)} toast={say2} />}
       {view === 'library' && <Library tab={tab} setTab={setTab} list={saved} onHome={() => go('home', true)} onRun={(r) => launch(r)} onFavorite={(r) => patch({ ...r, favorite: !r.favorite })}
         onOpen={(r) => { setSet({ list: [r], index: 0, origin: null, fresh: false }); go('result'); }}
         onDelete={(r) => { routes.remove(r.id).then(reload).catch(() => setToast(t.toast.noDelete)); setSaved((a) => a.filter((x) => x.id !== r.id)); }} />}
       {view === 'result' && set && <Result key={set.list[0].id} list={set.list} index={set.index} origin={set.origin} pace={pace} setPace={setPace} toast={say2}
         setIndex={(i) => { setSet({ ...set, index: i }); if (!saved.some((x) => x.id === set.list[i].id)) store(set.list[i]); }}
-        onBack={() => history.back()} onStart={() => launch(set.list[set.index])}
+        onBack={() => history.back()} onStart={() => launch(set.list[set.index], null, set.session)}
         onFavorite={() => { const r = set.list[set.index]; patch({ ...r, favorite: !r.favorite }); setToast(r.favorite ? t.toast.unfav : t.toast.fav); }}
-        onAgain={set.fresh ? () => start(set.origin ?? undefined, set.list[0].target) : undefined} />}
-      {view === 'run' && run && <Run route={run.route} resume={run.resume} onEnd={endRun} />}
-      {view === 'recap' && recap && <Recap run={recap.run} fresh={recap.fresh} toast={say2} onBack={() => history.back()} onAgain={() => launch(recap.run.route)} />}
+        onAgain={set.fresh ? () => start(set.origin ?? undefined, set.list[0].target, set.session) : undefined} />}
+      {view === 'run' && run && <Run route={run.route} resume={run.resume} session={plan?.sessions.find((x) => x.id === run.session)} onEnd={endRun} />}
+      {view === 'recap' && recap && <Recap run={recap.run} runs={outings} session={done || undefined} onFeel={(feel) => plan && done && setPlan(change(plan, done.id, { feel }))} fresh={recap.fresh} toast={say2} onBack={() => history.back()} onAgain={() => launch(recap.run.route)} />}
 
-      {main && <nav className="tabbar">{([['home', 'home', t.tabs.home], ['library', 'list', t.tabs.routes], ['progress', 'digits', t.tabs.progress]] as const).map(([v, icon, label]) => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => view !== v && go(v, true)}><Icon name={icon} />{label}</button>)}</nav>}
+      {main && <nav className="tabbar">{([['home', 'home', t.tabs.home], ['library', 'list', t.tabs.routes], ['coach', 'chat', t.tabs.coach], ['progress', 'digits', t.tabs.progress]] as const).map(([v, icon, label]) => <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => view !== v && go(v, true)}><Icon name={icon} />{label}</button>)}</nav>}
 
+      {current && plan && <SessionSheet key={current.id} s={current} plan={plan} setPlan={setPlan} runs={outings} pace={pace} onClose={() => setLook(null)} onOpenRun={(r) => { setLook(null); setRecap({ run: r, fresh: false }); go('recap'); }} onGo={(m) => { setLook(null); start(undefined, Math.min(m, 30000), current.id); }} />}
       {askGoal && <GoalSheet goal={goal} setGoal={setGoal} onClose={() => setAskGoal(false)} />}
       {busy && <Busy state={busy} onCancel={() => abort.current?.abort()} />}
       {error && (
         <Sheet title={t.errors[error][0]} onClose={() => setError(null)}>
           <p>{t.errors[error][1]}</p>
-          <button className="primary" onClick={() => start(undefined, set && view === 'result' ? set.list[0].target : undefined)}>{t.retry}</button>
+          <button className="primary" onClick={() => start(undefined, set && view === 'result' ? set.list[0].target : undefined, set && view === 'result' ? set.session : undefined)}>{t.retry}</button>
           {['denied', 'unavailable'].includes(error) && lastFix() && <button className="second" onClick={() => start(lastFix()!)}>{t.home.lastPosition}</button>}
         </Sheet>
       )}

@@ -1,9 +1,11 @@
+import { coach } from './en.coach';
 import type { Dict } from './fr';
 const s = (n: number) => (n === 1 ? '' : 's');
 
 export const en: Dict = {
   code: 'en', name: 'English', locale: 'en-GB', voice: 'en-GB', decimal: '.',
-  tabs: { home: 'Home', routes: 'Routes', progress: 'Progress' },
+  tabs: { home: 'Home', routes: 'Routes', coach: 'Coach', progress: 'Progress' },
+  coach,
   close: 'Close', back: 'Back', cancel: 'Cancel', retry: 'Try again', at: 'at',
   home: {
     title: 'Ready for your next run?', profile: 'Profile and settings', refresh: 'Update my location', distances: 'Distances',
@@ -83,7 +85,15 @@ export const en: Dict = {
     open: (d) => `View the ${d} route`, ran: (n) => (n === 1 ? 'Run once' : `Run ${n} times`), received: 'Received', never: 'Not run yet', run: 'Run this route', unfav: 'Remove from favourites', addFav: 'Add to favourites', remove: 'Delete',
     ask: 'Delete?', gone: (what) => `${what} will be permanently deleted from this phone.`, theRoute: (d) => `The ${d} route`, keep: 'Keep',
   },
-  progress: { weeks: 'Distance per week', weekOf: (d: string, v: string) => `Week of ${d}: ${v}`, records: 'Personal records', fastest: (d: string) => `Fastest ${d}`, farthest: 'Longest distance', longest: 'Longest time', noRecord: (d: string) => `Needs ${d} measured in one go`, title: 'My progress', runs: 'My runs', total: 'All time', count: (n) => `run${s(n)}`, time: 'running', empty: 'Your runs are saved here automatically, with their track and statistics.', open: (d) => `View the ${d} run`, theRun: (d) => `The ${d} run, its track and statistics` },
+  insight: {
+    first: 'Your first saved run. The hardest part is done, you’re off!', record: 'Personal record broken: your figures prove it.', farthest: 'You had never run this far.', faster: 'Faster than your average on this kind of run.', even: 'Very even pace from start to finish: that’s how to manage your effort.', finish: 'You finished faster than you started: well-managed effort.',
+    records: 'Today’s records', best: (d) => `Fastest ${d}`, gain: (d) => `−${d}`, firstTime: 'first time', farther: 'Longest distance', compare: 'Compared with your runs', same: 'On this same route', close: 'Over a similar distance', faster2: (d) => `${d} faster`, slower2: (d) => `${d} slower`, equal: 'Same as usual', of: (n, u) => `than ${n === 1 ? 'your previous run' : `the average of your last ${n}`}, per ${u}`, now: 'This one',
+  },
+  card: { title: 'Share my run', open: 'Share an image', format: 'Format', story: 'Story', square: 'Square', portrait: 'Portrait', route: 'Route', on: 'With', off: 'Without', safe: 'No map or street names. The area around your start and finish is hidden.', noRoute: 'Route too short to hide your start: it is not shown.', share: 'Share the image', saved: 'Image saved', label: 'Preview of the image to share' },
+  badges: { title: 'Badges', got: (d) => `Earned on ${d}`, challenges: 'This month’s challenges', note: 'At your own pace. A rest day never costs you anything.', done: 'Done',
+    names: { km1: 'First kilometre', km5: 'First 5K', km10: 'First 10K', half: 'First half', runs10: '10 runs', runs50: '50 runs', total100: '100 km in total', loops5: '5 different loops', weeks4: '4 weeks in a row' }, tasks: { outings: 'Run 8 times', loops: 'Discover 3 new loops', steady: 'Run in 4 different weeks' } },
+  target: { title: 'My goal', set: 'Set a personal goal', far: 'Run in one go', month: 'Distance this month', done: 'Goal reached', none: 'Remove the goal', best: (d) => `best run ${d}` },
+  progress: { hint: 'Tap or slide over the columns to read a distance.', range: 'Period', ranges: { '7d': '7 days', '30d': '30 days', '3m': '3 months', '12m': '12 months' }, distance: 'Distance', evolution: 'Average pace', month: 'This month', than: (d, p) => `${d} in the ${p} before`, noPace: 'At least two periods with a run are needed to draw a trend.', noRun: 'No run in this period.', paceNote: 'Faster at the top. A period without a run does not count.', outings: 'runs', weeks: 'Distance per week', weekOf: (d: string, v: string) => `Week of ${d}: ${v}`, records: 'Personal records', fastest: (d: string) => `Fastest ${d}`, farthest: 'Longest distance', longest: 'Longest time', noRecord: (d: string) => `Needs ${d} measured in one go`, title: 'My progress', runs: 'My runs', total: 'All time', count: (n) => `run${s(n)}`, time: 'running', empty: 'Your runs are saved here automatically, with their track and statistics.', open: (d) => `View the ${d} run`, theRun: (d) => `The ${d} run, its track and statistics` },
   profile: {
     title: 'Profile', language: 'Language', units: 'Units', km: 'Kilometres', mi: 'Miles', pace: 'Pace used for estimated times', voice: 'Voice announcements', voiceText: 'Turns, leaving the route, and time at each split.', on: 'On', off: 'Off',
     data: 'Your data', dataText: 'Your routes and runs stay on this phone, with no account and no online copy. Deleting the app erases them: export the runs you care about as GPX.', map: 'Maps and streets', mapText: '© OpenStreetMap contributors. Maps can contain mistakes: stay alert near traffic.', version: (v) => `RUNLOOP ${v}`,

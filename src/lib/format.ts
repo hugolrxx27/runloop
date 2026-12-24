@@ -18,6 +18,8 @@ export const clock = (s: number) => {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60), p = (v: number) => String(v).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
 };
+/** A difference of time, read as a gap rather than a clock. */
+export const lapse = (s: number) => { const v = Math.round(s); return v < 60 ? `${v} s` : `${Math.floor(v / 60)} min ${String(v % 60).padStart(2, '0')}`; };
 export const pace = (secPerKm: number) => { const s = (secPerKm * unitMetres()) / 1000; return isFinite(s) && s < 3600 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '–:––'; };
 export const paceOf = (mps: number | null) => (mps && mps > 0.4 ? pace(1000 / mps) : '–:––');
 export const speed = (mps: number | null) => (mps === null ? '–' : num((mps * 3600) / unitMetres(), 1));

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { stepAt, steps, type Session } from '../../lib/coach';
 import type { SavedRoute } from '../../lib/db';
 import { place, t as text, unit } from '../../i18n';
 import { clock, far, farLabel, km, metres, pace, paceOf, speed, speedUnit, unitMetres } from '../../lib/format';
@@ -29,6 +30,7 @@ export const clearLive = () => { localStorage.removeItem(ROUTE); localStorage.re
 
 const ICON: Record<Step['turn'], [string, number?]> = { start: ['up'], straight: ['up'], 'slight-left': ['up', -40], left: ['up', -90], 'slight-right': ['up', 40], right: ['up', 90], uturn: ['uturn'], finish: ['flag'] };
 
+const spoken = (sec: number) => { const m = Math.floor(sec / 60), s = sec % 60; return [m && `${m} minute${m > 1 ? 's' : ''}`, s && `${s} ${text.code === 'fr' ? 'secondes' : 'seconds'}`].filter(Boolean).join(' '); };
 /** iOS only allows speech after a tap, so the first sentence is spoken from the start button. */
 export function say(words: string, interrupt = true) {
   if (localStorage.getItem('runloop.mute') || !('speechSynthesis' in window)) return;
@@ -37,7 +39,7 @@ export function say(words: string, interrupt = true) {
   speechSynthesis.speak(u);
 }
 
-export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snapshot | null; onEnd: (run: SavedRun) => void }) {
+export function Run({ route, resume, session, onEnd }: { route: SavedRoute; resume: Snapshot | null; session?: Session; onEnd: (run: SavedRun) => void }) {
   const t = useMemo(() => new Tracker(route, resume), [route]);
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const [me, setMe] = useState<{ lat: number; lon: number; heading: number | null } | null>(null);
@@ -137,6 +139,14 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
   const pts = t.segments.reduce((n, s) => n + s.pts.length, 0), shown = mode === 'stats' || chart;
   const perf = useMemo(() => !shown ? null : { series: paceSeries(t.segments, t.metres), best: bestPace(t.segments, t.metres >= 1000 ? 500 : 200), splits: splitsBy({ track: t.segments, distance: t.metres, duration: t.active(Date.now()), splits: splits(t.segments, t.metres, t.active(Date.now())) }, unitMetres()) }, [t, pts, shown]);
   const panel = useRef<HTMLDivElement>(null), under = useUnder(panel), pad = useMemo(() => ({ top: 110, bottom: under + 20 }), [under]);
+  // The coach's session, read from the same clock as the run. It never touches the measurement.
+  const plan = useMemo(() => session && steps(session), [session]), step = plan && stepAt(plan, sec), cued = useRef(-1), index = !plan || t.started === null ? -1 : step ? step.i : plan.length;
+  useEffect(() => {
+    if (!plan || index < 0 || index === cued.current) return;
+    const first = cued.current === -1; cued.current = index;
+    if (index === plan.length) { if (!first) say(text.coach.cueDone, false); return; }
+    say(`${text.coach.cue[plan[index].phase]}, ${spoken(plan[index].seconds)}.`, false); navigator.vibrate?.([200, 100, 200]);
+  }, [plan, index]);
   const shownPace = avgFirst ? avg : v;
   const show = (b: boolean) => { setBig(b); localStorage.setItem('runloop.view', b ? 'big' : 'map'); };
   const goal = farLabel(Math.round(route.target / 10) * 10);
@@ -164,6 +174,7 @@ export function Run({ route, resume, onEnd }: { route: SavedRoute; resume: Snaps
       </div>
 
       <div className="panel" ref={panel}>
+        {plan && <p className="cue" role="status">{step ? <><b>{text.coach.cue[plan[step.i].phase]}</b><span>{text.coach.cueLeft(clock(Math.ceil(step.left)))}</span></> : <b>{text.coach.cueDone}</b>}</p>}
         {mode !== 'stats' && <><div className="goal"><span>{text.run.goal(goal)}</span><span>{text.run.left} <b>{far(t.remaining)}</b></span></div>
         <div className="bar" role="progressbar" aria-label={text.run.progress} aria-valuenow={Math.round((along / t.nav.total) * 100)}><i style={{ width: `${Math.min(100, (along / t.nav.total) * 100)}%` }} /></div></>}
         {mode === 'stats' && perf && <div className="live-stats">

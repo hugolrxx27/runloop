@@ -52,8 +52,8 @@ export type ShareOutcome = 'shared' | 'saved' | 'cancelled';
 export const shareGpx = (r: Pick<Loop, 'line' | 'distance'>) => shareFile(toGpx(r), `runloop-${km(r.distance).replace(',', '-')}${unit}.gpx`);
 export const shareRun = (r: SavedRun) => shareFile(toRunGpx(r), `course-${new Date(r.at).toISOString().slice(0, 10)}-${km(r.distance).replace(',', '-')}${unit}.gpx`);
 
-async function shareFile(text: string, name: string): Promise<ShareOutcome> {
-  const file = new File([text], name, { type: 'application/gpx+xml' });
+export async function shareFile(text: string | Blob, name: string, type = 'application/gpx+xml'): Promise<ShareOutcome> {
+  const file = new File([text], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled'; }
   }

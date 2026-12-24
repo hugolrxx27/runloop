@@ -4,12 +4,14 @@ import { Logo } from '../../design/Logo';
 import { Sheet } from '../../design/Sheet';
 import { locale, t, unit } from '../../i18n';
 import type { SavedRoute, StoredRun } from '../../lib/db';
-import { clock, day, far, farLabel, km as show, kmLabel, metres, paceOf, parseKm, unitMetres } from '../../lib/format';
+import { clock, day, duration, far, farLabel, km as show, kmLabel, metres, paceOf, parseKm, unitMetres } from '../../lib/format';
 import { dist } from '../../lib/geo';
 import { lastFix, type Fix, type useGps } from '../../lib/gps';
 import { isIos, standalone } from '../../lib/platform';
 import { WeekBars } from '../../design/WeekBars';
 import { daysOf, firstDay, weekOf } from '../../lib/stats';
+import { iso, total, type Session } from '../../lib/coach';
+import { shortDay } from '../coach/SessionSheet';
 import { Around, Thumb } from '../routes/RouteMap';
 
 const PRESETS = { km: [2, 3, 5, 7, 10, 15], mi: [1, 2, 3, 4, 6, 10] };
@@ -19,10 +21,10 @@ interface Props {
   gps: ReturnType<typeof useGps>;
   km: number; setKm: (v: number) => void;
   goal: number; onGoal: () => void;
-  runs: StoredRun[]; routes: SavedRoute[];
+  runs: StoredRun[]; routes: SavedRoute[]; session?: Session; onSession: (s: Session) => void;
   onGenerate: (from?: Fix) => void; onLaunch: (r: SavedRoute) => void; onOpenRun: (r: StoredRun) => void; onProfile: () => void;
 }
-export function Home({ gps, km, setKm, goal, onGoal, runs, routes, onGenerate, onLaunch, onOpenRun, onProfile }: Props) {
+export function Home({ gps, km, setKm, goal, onGoal, runs, routes, session, onSession, onGenerate, onLaunch, onOpenRun, onProfile }: Props) {
   const [sheet, setSheet] = useState<'distance' | 'start' | null>(null);
   const [hint, setHint] = useState(isIos && !standalone && !localStorage.getItem('runloop.hint'));
   const k = unitMetres() / 1000, presets = PRESETS[unit], chosen = presets.find((p) => Math.abs(p * k - km) < 0.01);
@@ -46,6 +48,7 @@ export function Home({ gps, km, setKm, goal, onGoal, runs, routes, onGenerate, o
         <button className="primary" onClick={() => onGenerate()}>{t.home.generate}</button>
         <button className="quiet" onClick={() => setSheet('start')}>{t.home.start}</button>
       </section>
+      {session && <button className="last today" onClick={() => onSession(session)}><span><small>{t.coach.name} · {session.date === iso(Date.now()) ? t.coach.plan.today : shortDay(session.date)}</small><b>{t.coach.kinds[session.kind].name}</b><small className="fig">{duration(total(session))}</small></span><Icon name="next" size={20} /></button>}
       <Week runs={runs} goal={goal} onGoal={onGoal} />
       {last && (
         <button className="last" onClick={() => onOpenRun(last)}>

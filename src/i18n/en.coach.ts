@@ -1,0 +1,60 @@
+import type { Dict } from './fr';
+const s = (n: number) => (n === 1 ? '' : 's');
+
+export const coach: Dict['coach'] = {
+  name: 'Coach', brand: 'RUNLOOP COACH', views: { chat: 'Chat', plan: 'Plan' }, view: 'Coach view',
+  hello: 'Hi! I’m your RUNLOOP coach. My aim is to help you improve your running with a plan that fits your level. To start, tell me about your goal!',
+  mode: { ai: 'AI connected', guided: 'Guided mode, no AI', guidedText: 'The AI is not connected yet. In the meantime I answer from training rules and your real runs: ask me simple questions.', off: 'AI turned off', offText: 'You chose guided mode: nothing leaves your phone.', aiText: 'An AI can be wrong. It does not replace a health professional. Nothing in your plan changes without your agreement.', use: 'Use the AI', stop: 'Switch to guided mode', failed: 'The AI is not responding right now. Guided answer:', busy: 'The AI has reached its free limit for today. Guided answer:', tag: 'guided mode' },
+  consent: { title: 'Chat with an AI', text: 'To answer you, the app sends the AI, hosted by Cloudflare:', list: ['your messages', 'what you told the coach: level, goal, availability, and age or physical issue if you mentioned one', 'the dates, distances, times and paces of your runs', 'your plan'], never: 'Never your location, address or tracks. According to Cloudflare, these exchanges are not used to train AI.', yes: 'I agree', no: 'Stay in guided mode' },
+  write: 'Message your coach', send: 'Send', thinking: 'Your coach is thinking', clear: 'Clear the conversation', clearAsk: 'Your messages and what the coach knows about you will be erased. Your plan is kept.', info: 'About the coach', confirm: 'Confirm',
+  ask: {
+    goal: 'What is your goal?', level: 'Where are you with running?', longest: 'How far can you run today without stopping?', pace: 'Do you know your usual pace? Write it like “6:30”.',
+    days: 'Which days can you run? Pick several, ideally with rest in between.', max: 'How long can your longest session be?', soft: 'What kind of training do you prefer?',
+    limits: 'Do you have any pain, injury or physical limit I should take into account? If in doubt, ask a doctor first.', age: 'Last question, optional: how old are you?',
+  },
+  chips: {
+    goal: () => ['First 5K', 'Run 10K', 'Half marathon', 'Marathon', 'More endurance', 'Run faster', 'Get back gently', 'Run consistently'], level: () => ['I’m a beginner', 'Now and then', 'Every week'],
+    longest: (u) => (u === 'mi' ? ['Less than 1 mi', '2 mi', '3 mi', '6 mi'] : ['Less than 1 km', '3 km', '5 km', '10 km']), pace: () => ['I don’t know'], days: () => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], max: () => ['30 min', '45 min', '1 h', '1 h 30', '2 h', '3 h'],
+    soft: () => ['Gentle, no intervals', 'Varied, with some pace'], limits: () => ['Nothing to report'], age: () => ['I’d rather not say'],
+  },
+  again: 'I didn’t quite get your answer.',
+  goals: { '5k': 'First 5K', '10k': '10K goal', half: 'Half marathon', marathon: 'Marathon', endurance: 'Endurance', speed: 'Speed', restart: 'Gentle comeback', regular: 'Consistency' },
+  levels: { new: 'beginner', some: 'occasional', steady: 'regular' },
+  toned: (a, b) => `Your “${a}” goal is a great idea for later. Given your level or age, I suggest “${b}” as a first step.`,
+  careful: 'I took into account what you told me: no hard sessions. Have this plan checked by a health professional before you start.',
+  proposal: 'Here is the plan I suggest.', short: 'The time available per session is short for this goal: this plan brings you closer, without guaranteeing you get there. You can give me a longer duration.',
+  say: {
+    pain: 'If something hurts, don’t run on it. Rest, and see a health professional if the pain lasts, makes walking hard or comes back. For chest pain, faintness or trouble breathing, call emergency services (112, 999 or 911).\n\nI can’t diagnose anything. Your plan can wait.',
+    noted: 'Noted, I’ll stay careful.', tired: 'Being tired tells you something: recovery is part of training. I suggest lighter sessions for 7 days. And if you don’t feel like it today, rest. You won’t lose anything.', tiredFree: 'Rest today, you won’t lose anything. Start again when you feel fresh, with a short easy run.',
+    missed: (k, d) => `No problem, one missed session changes nothing. I can move “${k}” to ${d}. You can also let it go.`, missedNone: 'No problem. Just carry on with the next session, without trying to catch up.',
+    lighten: 'I can lighten your sessions for the next 7 days.', away: 'No problem. I can push everything left back by a week. For another length, use the Plan tab.', modify: 'Of course. What would you like to change?',
+    noPlan: 'You don’t have a plan yet. Let’s build it together.', doneToday: 'Today’s session is done, well done. Time to recover.', today: (k, d) => `Today: ${k}, ${d}.`, rest: (d, k) => `Today is a rest day. Next session ${d}: ${k}.`, over: 'Your plan is finished. Shall we set a new goal?',
+    comeback: (d) => `${d === null ? 'I have no saved run yet. ' : d >= 7 ? `Your last run was ${d} days ago. ` : ''}After a week without running, start with an easy run, shorter than usual, then take a rest day. After two weeks or more, start well below and build up little by little. After an illness or injury, get medical advice first.`,
+    goal: (g) => `Great, let’s aim for “${g}”.`, thanks: 'My pleasure. I’m here if you have a question.', lost: 'In guided mode I only understand some questions. Here is what I can do:',
+    tooFew: (n) => (n ? 'You have a single saved run: I need a few more to talk about progress.' : 'I have no saved run yet. After a few outings I can answer with your real figures.'),
+    volume: (d, n, b) => `Over 30 days: ${d} in ${n} run${s(n)}${b ? `, against ${b} in the 30 days before` : ''}.`, noTrend: 'To compare your paces I need at least four well-measured runs.', steady: 'Your average pace is steady over your latest runs.',
+    pace: (p, d, up) => `Your latest runs average ${p}, ${d} ${up ? 'faster' : 'slower'} than the earlier ones.${up ? '' : ' That is not necessarily a step back: distance, hills, heat and fatigue count too.'}`,
+    notSlower: (p) => `Your runs show no drop in pace: ${p} on average lately.`, slower: (d) => `Yes, your latest runs are ${d} slower on average than the earlier ones.`, longer: 'They are also longer, so a slower pace is normal.', more: 'You ran much more than the week before: fatigue may play a part. Keep some runs easy.', unknown: 'Your figures don’t say why. Heat, hills, sleep or fatigue may play a part.', easyFine: 'Running slowly is useful: most of your runs should stay easy.',
+  },
+  ideas: ['Which session should I do today?', 'Am I making progress?', 'Can you change my plan?', 'I’m tired'], start: ['Create my plan'],
+  modify: ['Change my goal', 'Change my days', 'Change session length', 'Make my plan lighter', 'Postpone by a week'],
+  why: {
+    pain: () => 'You reported pain after your session. I suggest pushing everything back by a week. See a health professional if it lasts.', hard: (n) => `${n} of your latest sessions felt hard. I suggest 7 lighter days to recover.`,
+    away: (n) => `You haven’t run for ${n} days. No problem: we pick up where you left off, with a lighter first week.`, missed: () => 'It was a busy week. I can push the plan back by a week, with nothing to catch up.', much: (n) => `You ran about ${n}% more than planned this week. I suggest lightening the next few days to recover well.`,
+  },
+  ops: { lighten: 'Sessions of the next 7 days shortened, no hard work', postpone: (d) => `Remaining sessions pushed back by ${d} day${s(d)}`, move: (k, a, b) => `“${k}” moves from ${a} to ${b}`, pain: 'Remaining sessions pushed back by 7 days', hard: 'Sessions of the next 7 days shortened, no hard work', away: 'Plan resumed where you left off, lighter first week', missed: 'Remaining sessions pushed back by 7 days', much: 'Sessions of the next 7 days shortened, no hard work' },
+  card: { add: 'Add my plan', replace: 'Replace my plan', keeps: 'Sessions already done are kept.', change: 'Apply', refuse: 'No thanks', added: 'Plan added', applied: 'Change applied', refused: 'Suggestion declined', weeks: (n) => `${n} week${s(n)}`, perWeek: (n) => `${n} session${s(n)} a week`, first: 'First week', upTo: (d) => `up to ${d}`, see: 'See the session' },
+  plan: {
+    none: 'No plan yet', noneText: 'Chat with your coach: a few questions are enough to create a plan for your level.', talk: 'Talk to my coach', progress: (a, b) => `${a} of ${b} sessions done`, prev: 'Previous week', next: 'Next week', rest: 'Rest', today: 'Today',
+    done: 'Done', missed: 'Not done', skipped: 'Cancelled', light: 'lighter', upcoming: 'Upcoming', next1: 'Next session', away: 'I’m unavailable', awayText: 'All upcoming sessions will wait for you. Nothing to catch up.', days: (n) => `${n} days`, stop: 'Stop this plan', stopAsk: 'The plan will be erased from this phone. Your runs are kept.', over: 'Plan finished. Well done for coming this far!',
+  },
+  kinds: {
+    walkrun: { name: 'Run and walk', aim: 'Get your body used to running, without overdoing it.', tip: 'Run slowly enough to talk. Really walk during the breaks.' }, easy: { name: 'Easy run', aim: 'Build your endurance at an easy effort.', tip: 'You should be able to speak in full sentences. If you’re out of breath, slow down or walk.' },
+    long: { name: 'Long run', aim: 'Last longer, comfortably.', tip: 'Start slower than usual. Bring water beyond an hour.' }, recovery: { name: 'Active recovery', aim: 'Loosen your legs without tiring them.', tip: 'Very slowly. If your legs feel heavy, walk or rest.' },
+    tempo: { name: 'Tempo', aim: 'Hold a steady, controlled effort.', tip: 'You can only say a few words, but never go all out. Keep the same pace on each block.' }, intervals: { name: 'Intervals', aim: 'Gain speed through short efforts.', tip: 'Fast but never all out: the last repeat should look like the first. Jog in between.' },
+    goal: { name: 'The big day', aim: 'Complete your goal distance.', tip: 'Start gently. Walking a little is fine: what matters is finishing well.' },
+  },
+  phases: { warm: 'Warm-up, walk or very slow jog', run: 'Easy running', walk: 'Walk', hard: 'Steady effort', jog: 'Recovery, slow jog', cool: 'Cool-down' }, cue: { warm: 'Warm up', run: 'Run', walk: 'Walk', hard: 'Speed up', jog: 'Jog', cool: 'Cool down' }, cueLeft: (d) => `${d} left`, cueDone: 'Session complete. Well done!',
+  session: { aim: 'Aim', time: 'Duration', effort: 'Difficulty', efforts: ['Very easy', 'Easy', 'Moderate', 'Sustained'], pace: 'Guide pace', paceText: (a, b) => `${a} to ${b}`, feelPace: 'By feel', go: 'Create a loop for this session', about: (d) => `about ${d}`, move: 'Move', done: 'Mark as done', undo: 'Not done yet', skip: 'Cancel the session', restore: 'Restore', moveTitle: 'Move the session', moveText: 'Pick another day in the next ten.', tight: 'little rest', none: 'No free day in the next ten.', steps: 'Outline', open: 'See the run' },
+  feel: { ask: 'How did this session feel?', easy: 'Easy', good: 'Good', hard: 'Hard', pain: 'Pain', thanks: 'Thanks, your coach takes it into account.' },
+};
