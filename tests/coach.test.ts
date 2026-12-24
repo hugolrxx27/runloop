@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accept, between, change, dateOf, demanding, GOALS, isHard, iso, link, makePlan, metresOf, open, plus, postpone, review, slots, spaced, stepAt, steps, total, wiser, type Goal, type Level } from '../src/lib/coach';
-import { badges, broken, buckets, challenges, compare, remark } from '../src/lib/insight';
+import { broken, buckets, compare, remark } from '../src/lib/insight';
 
 const now = new Date('2026-12-24T09:00').getTime(), D = 864e5;
 const run = (id: string, days: number, km: number, pace = 330, extra = {}) => ({ id, at: now - days * D, distance: km * 1000, duration: km * pace, estimated: 0, route: { id: `r-${id}` }, splits: Array.from({ length: Math.floor(km) }, () => ({ metres: 1000, seconds: pace })), track: [{ via: 'start', paused: 0, pts: Array.from({ length: Math.round(km * 100) + 1 }, (_, i) => [0, 0, i * 10 * (pace / 1000), i * 10]) }], ...extra }) as never as Parameters<typeof compare>[0];
@@ -74,5 +74,4 @@ describe('résumé et progression', () => {
     expect(broken(run('n', 0, 5, 290), old, spans).spans.map((s) => Math.round(s.gain!))).toEqual([10, 50]);
   });
   it('range chaque course dans une seule tranche', () => { const all = [0, 1, 6, 8, 29, 31, 80, 200, 340].map((d, i) => run(String(i), d, 5)); for (const [r, n, size] of [['7d', 3, 7], ['30d', 5, 30], ['3m', 7, 13], ['12m', 9, 12]] as const) { const b = buckets(all, r, now); expect(b.now.length).toBe(size); expect(b.now.reduce((s, x) => s + x.runs, 0), r).toBe(n); } });
-  it('date les badges au jour où ils sont gagnés', () => { const b = Object.fromEntries(badges([run('a', 21, 5), run('b', 14, 3), run('c', 7, 3), run('d', 0, 3)]).map((x) => [x.id, x])); expect(b.km5.at).toBe(now - 21 * D); expect(b.km10.at).toBeNull(); expect(b.weeks4.at).toBe(now); expect(b.total100.have).toBe(14000); expect(challenges([run('a', 2, 5)], now)[0].have).toBe(1); });
 });

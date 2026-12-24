@@ -11,7 +11,8 @@ import { Week } from '../home/Home';
 import { Thumb } from '../routes/RouteMap';
 import { SPANS, spanName as name } from '../tracker/Insight';
 import { Month } from './Month';
-import { Badges, MyTarget, Trends } from './Trends';
+import { MyTarget, Trends } from './Trends';
+import { Trophies } from './Trophies';
 
 const SOME = 6;
 let unfolded = false;
@@ -36,7 +37,7 @@ export function Progress({ runs, goal, onGoal, onOpen, onDelete, onRun, onHome }
           {all.farthest && <li><button onClick={() => open(all.farthest!.id)}><span>{t.progress.farthest}<small>{day(all.farthest.at)}</small></span><b>{km(all.farthest.distance - all.farthest.estimated)}<i>{unit}</i></b></button></li>}
           {all.longest && <li><button onClick={() => open(all.longest!.id)}><span>{t.progress.longest}<small>{day(all.longest.at)}</small></span><b>{clock(all.longest.duration)}</b></button></li>}
         </ul>
-        <Badges runs={runs} />
+        <Trophies runs={runs} />
       </>}
       <h2>{t.progress.runs}</h2>
       {!runs.length && <div className="card empty"><Lap /><p>{t.progress.empty}</p><button className="primary" onClick={onHome}>{t.library.generate}</button></div>}

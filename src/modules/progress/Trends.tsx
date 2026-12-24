@@ -1,11 +1,11 @@
 import { useMemo, useState, type PointerEvent } from 'react';
-import { Icon } from '../../design/icons';
 import { Segmented } from '../../design/Segmented';
 import { Sheet } from '../../design/Sheet';
 import { locale, t, unit } from '../../i18n';
 import type { StoredRun } from '../../lib/db';
 import { clock, day, far, farLabel, km, pace, unitMetres } from '../../lib/format';
-import { badges, buckets, challenges, type Bucket, type Range } from '../../lib/insight';
+import { buckets, type Bucket, type Range } from '../../lib/insight';
+import { reached } from '../../lib/trophies';
 
 const label = (b: Bucket, r: Range, long = false) => { const d = new Date(b.from); return r === '12m' ? d.toLocaleDateString(locale, long ? { month: 'long', year: 'numeric' } : { month: 'narrow' }) : r === '7d' && !long ? d.toLocaleDateString(locale, { weekday: 'narrow' }) : r === '3m' && long ? `${day(b.from)} – ${day(b.to - 1)}` : long ? day(b.from) : d.toLocaleDateString(locale, { day: 'numeric', month: 'numeric' }); };
 export function Trends({ runs }: { runs: StoredRun[] }) {
@@ -35,11 +35,11 @@ export function Trends({ runs }: { runs: StoredRun[] }) {
 
 export interface Target { kind: 'far' | 'month'; metres: number }
 const KEY = 'runloop.target';
-const load = (): Target | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { return null; } };
+export const loadTarget = (): Target | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { return null; } };
 export function MyTarget({ runs }: { runs: StoredRun[] }) {
-  const [goal, setGoal] = useState(load), [edit, setEdit] = useState(false), u = unitMetres(), x = t.target;
+  const [goal, setGoal] = useState(loadTarget), [edit, setEdit] = useState(false), u = unitMetres(), x = t.target;
   const d = new Date(), month = runs.filter((r) => r.at >= new Date(d.getFullYear(), d.getMonth(), 1).getTime()).reduce((s, r) => s + r.distance, 0), best = Math.max(0, ...runs.map((r) => r.distance - r.estimated));
-  const have = goal?.kind === 'month' ? month : best, pct = goal ? Math.min(100, (have / goal.metres) * 100) : 0;
+  const have = goal?.kind === 'month' ? month : best, pct = !goal ? 0 : goal.kind === 'far' && reached(have, goal.metres) ? 100 : Math.min(100, (have / goal.metres) * 100);
   const save = (g: Target | null) => { setGoal(g); if (g) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY); setEdit(false); };
   return (
     <section>
@@ -53,18 +53,4 @@ function Edit({ goal, u, onSave, onClose }: { goal: Target | null; u: number; on
   const [kind, setKind] = useState<Target['kind']>(goal?.kind ?? 'far'), [n, setN] = useState(goal ? Math.max(1, Math.round(goal.metres / u)) : 5);
   const step = (d: number) => setN((v) => Math.min(500, Math.max(1, v + d * (v + Math.min(d, 0) >= 20 ? 5 : 1))));
   return <Sheet title={t.target.title} onClose={onClose}><Segmented label={t.target.title} value={kind} options={[['far', t.target.far], ['month', t.target.month]]} onChange={setKind} /><div className="stepper"><button className="round" aria-label={t.week.less} onClick={() => step(-1)}>−</button><p className="big">{n}<span>{unit}</span></p><button className="round" aria-label={t.week.moreKm} onClick={() => step(1)}>+</button></div><button className="primary" onClick={() => onSave({ kind, metres: n * u })}>{t.week.save}</button>{goal && <button className="second" onClick={() => onSave(null)}>{t.target.none}</button>}</Sheet>;
-}
-
-export function Badges({ runs }: { runs: StoredRun[] }) {
-  const all = useMemo(() => badges(runs), [runs]), month = challenges(runs, Date.now()), x = t.badges;
-  const have = (b: { have: number; need: number }) => (b.need >= 1000 ? `${km(b.have < b.need ? Math.floor((b.have / unitMetres()) * 100) * unitMetres() / 100 : b.have, b.have > b.need * 0.95 ? 2 : 1)} / ${km(b.need, b.need % 1000 || unit === 'mi' ? 1 : 0)} ${unit}` : `${b.have} / ${b.need}`);
-  return (
-    <>
-      <h2>{x.challenges}</h2>
-      <ul className="card tasks">{month.map((c) => <li key={c.id}><span className="row"><span>{x.tasks[c.id]}</span><small className={c.have >= c.need ? 'good' : ''}>{c.have >= c.need ? x.done : have(c)}</small></span><span className="bar"><i style={{ width: `${(c.have / c.need) * 100}%` }} /></span></li>)}</ul>
-      <p className="soft">{x.note}</p>
-      <h2>{x.title}</h2>
-      <ul className="card badges">{all.map((b) => <li key={b.id} className={b.at ? 'won' : ''}><i><Icon name={b.at ? 'star' : 'lock'} size={20} /></i><span>{x.names[b.id]}<small>{b.at ? x.got(day(b.at)) : have(b)}</small></span></li>)}</ul>
-    </>
-  );
 }

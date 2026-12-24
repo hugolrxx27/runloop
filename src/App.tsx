@@ -5,7 +5,9 @@ import { dist, pathLength } from './lib/geo';
 import { generate, prepare } from './lib/generate';
 import { lastFix, useGps, type Fix } from './lib/gps';
 import { far } from './lib/format';
-import { t, unit } from './i18n';
+import { locale, t, unit } from './i18n';
+import { firstDay } from './lib/stats';
+import { goalsBy, loadWon, saveWon } from './lib/trophies';
 import { isIos, standalone } from './lib/platform';
 import { decode } from './lib/share';
 import type { Line } from './lib/signature';
@@ -18,6 +20,7 @@ import { SessionSheet } from './modules/coach/SessionSheet';
 import { GoalSheet, Home } from './modules/home/Home';
 import { Profile } from './modules/profile/Profile';
 import { Progress as Outings } from './modules/progress/Progress';
+import { loadTarget } from './modules/progress/Trends';
 import { Busy } from './modules/routes/Busy';
 import { Library, type LibTab } from './modules/routes/Library';
 import { Result } from './modules/routes/Result';
@@ -120,6 +123,7 @@ export function App() {
     const mine = localStorage.getItem('runloop.live.session') ?? undefined; localStorage.removeItem('runloop.live.session');
     setRun(null); setPend(null);
     if (!keep) { clearLive(); setToast(t.toast.short); go('home', true); return; }
+    try { saveWon([...loadWon(), ...goalsBy(run, outings, goal, loadTarget(), firstDay(locale)).filter((g) => !loadWon().some((o) => o.key === g.key))]); } catch { /* storage full: the run itself matters more */ }
     setOutings((all) => [run, ...all.filter((x) => x.id !== run.id)].sort((a, b) => b.at - a.at));
     // The live copy is only dropped once the run is safely stored.
     runStore.put(run).then(clearLive).catch(() => setToast(t.toast.runFull));
@@ -138,7 +142,7 @@ export function App() {
       {view === 'profile' && <Profile pace={pace} setPace={setPace} onChange={repaint} onBack={() => history.back()} />}
       {view === 'progress' && <Outings runs={outings} goal={goal} onGoal={() => setAskGoal(true)} onHome={() => go('home', true)} onRun={(r) => launch(r)}
         onOpen={(r) => { setRecap({ run: r, fresh: false }); go('recap'); }}
-        onDelete={(r) => { runStore.remove(r.id).catch(() => setToast(t.toast.noDelete)); setOutings((a) => a.filter((x) => x.id !== r.id)); if (plan) setPlan(unlink(plan, r.id)); }} />}
+        onDelete={(r) => { runStore.remove(r.id).catch(() => setToast(t.toast.noDelete)); setOutings((a) => a.filter((x) => x.id !== r.id)); saveWon(loadWon().filter((w) => w.run !== r.id)); if (plan) setPlan(unlink(plan, r.id)); }} />}
       {view === 'coach' && <Coach plan={plan} setPlan={setPlan} runs={outings} pace={pace} onSession={(x) => setLook(x.id)} toast={say2} />}
       {view === 'library' && <Library tab={tab} setTab={setTab} list={saved} onHome={() => go('home', true)} onRun={(r) => launch(r)} onFavorite={(r) => patch({ ...r, favorite: !r.favorite })}
         onOpen={(r) => { setSet({ list: [r], index: 0, origin: null, fresh: false }); go('result'); }}

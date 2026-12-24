@@ -9,6 +9,8 @@
   --neon:#8a35ee;--lite:#7429d8;--core:#dcbcff;--tint:#efe5fe;--grad:linear-gradient(135deg,#9440f7,#6d24d6);
   /* States. Blue is the runner on the map. */
   --ok:#0b7f55;--bad:#c9253f;--warn:#8f5300;--warn-bg:#ffedcc;--me:#1f7fe8;--me-halo:#1f7fe833;--ring:#ffffff;
+  /* Trophies: light side, dark side, engraving. Bronze, silver, gold, platinum, legend. */
+  --m1a:#e8a771;--m1b:#a85f2a;--m1t:#3a1c08;--m2a:#e4e8ef;--m2b:#98a2b3;--m2t:#262c38;--m3a:#ffdf7a;--m3b:#d79a16;--m3t:#452d00;--m4a:#c9f1ee;--m4b:#5fb0b5;--m4t:#0c3437;--m5a:#b46bff;--m5b:#6420cf;--m5t:#ffffff;
   /* Depth */
   --sh-1:0 1px 2px #2b16500d,0 6px 22px #2b165012;--sh-2:0 -6px 30px #2b16501c;--sh-3:0 4px 16px #2b165026;--sh-neon:0 10px 24px #8a35ee42;
   /* Map */
@@ -16,7 +18,7 @@
   --map-land:#f3f0f8;--map-water:#b9d8f4;--map-park:#cde8cd;--map-build:#e5dfef;--map-shade:#d3cae2;--map-road:#ffffff;--map-edge:#d8d0e5;--map-main:#ffffff;--map-rim:#b8abcf;--map-text:#4b4360;--map-halo:#ffffff;
   --sheen:rgb(255 255 255/.34);
   /* Order of arrival, set on each element. */
-  --i:6;--c:0;--n:0;
+  --i:6;--c:0;--n:0;--ma:var(--m1a);--mb:var(--m1b);--mt:var(--m1t);
   /* Type */
   --cond:'Barlow Condensed','Avenir Next Condensed',sans-serif;--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
   --t-xs:12px;--t-s:14px;--t-m:16px;--t-l:18px;--t-xl:22px;--t-2xl:28px;--t-3xl:36px;--t-4xl:48px;--t-5xl:64px;--t-6xl:84px;
@@ -33,6 +35,7 @@
   --neon:#aa4bfa;--lite:#c98aff;--core:#e2c4ff;--tint:#35214e;--grad:linear-gradient(135deg,#9440f7,#6d24d6);
   --ok:#40dfa0;--bad:#ff6b7e;--warn:#ffb648;--warn-bg:#4a2e08;--me:#3fa2ff;--me-halo:#3fa2ff44;--ring:#ffffff;
   --sh-1:0 1px 2px #00000040,0 6px 20px #00000033;--sh-2:0 -6px 30px #00000059;--sh-3:0 4px 16px #00000059;--sh-neon:0 10px 24px #6d24d659;
+  --m1a:#e8a771;--m1b:#a85f2a;--m1t:#3a1c08;--m2a:#e4e8ef;--m2b:#98a2b3;--m2t:#262c38;--m3a:#ffdf7a;--m3b:#d79a16;--m3t:#452d00;--m4a:#c9f1ee;--m4b:#5fb0b5;--m4t:#0c3437;--m5a:#b46bff;--m5b:#6420cf;--m5t:#ffffff;
   --route-edge:#15131c;--route-past:#8d85a0;
   --map-land:#24222e;--map-water:#21395a;--map-park:#21382f;--map-build:#2d2a3a;--map-shade:#1b1923;--map-road:#4c475c;--map-edge:#1e1c27;--map-main:#7a738e;--map-rim:#1e1c27;--map-text:#d0cadb;--map-halo:#24222e;
   --sheen:rgb(255 255 255/.24)}

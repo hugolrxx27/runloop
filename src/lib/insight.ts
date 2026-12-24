@@ -53,27 +53,3 @@ export function buckets(runs: Pick<Run, 'at' | 'distance' | 'duration'>[], range
   const first = edges[0], back = range === '12m' ? month(23) : at({ '7d': 13, '30d': 59, '3m': 181 }[range]);
   return { now: edges.slice(1).map((e, i) => sum(edges[i], e)), before: sum(back, first) };
 }
-
-// ---- Badges and challenges, all proven by saved outings
-export type Badge = { id: string; at: number | null; have: number; need: number };
-const weekKey = (at: number) => { const d = new Date(at); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY - ((d.getDay() + 6) % 7)) / 7); };
-export function badges(all: Run[]): Badge[] {
-  const runs = [...all].sort((a, b) => a.at - b.at), real = (r: Run) => r.distance - r.estimated, out: Badge[] = [];
-  const once = (id: string, need: number) => { const r = runs.find((x) => real(x) >= need); out.push({ id, at: r?.at ?? null, have: Math.min(need, Math.max(0, ...runs.map(real))), need }); };
-  once('km1', 1000); once('km5', 5000); once('km10', 10000); once('half', 21097);
-  const run = (id: string, need: number, step: (r: Run, sofar: number) => number) => { let v = 0, at: number | null = null, top = 0; for (const r of runs) { v = step(r, v); top = Math.max(top, v); if (at === null && v >= need) at = r.at; } out.push({ id, at, have: Math.min(need, top), need }); };
-  run('runs10', 10, (_, v) => v + 1); run('runs50', 50, (_, v) => v + 1); run('total100', 100000, (r, v) => v + real(r));
-  const seen = new Set<string>(); run('loops5', 5, (r) => seen.add(r.route.id).size);
-  let last = -9; run('weeks4', 4, (r, v) => { const w = weekKey(r.at), n = w === last ? v : w === last + 1 ? v + 1 : 1; last = w; return n; });
-  return out;
-}
-export interface Challenge { id: 'outings' | 'loops' | 'steady'; have: number; need: number }
-/** This month's challenges. None of them asks to run faster, or on two days in a row. */
-export function challenges(all: Run[], now: number): Challenge[] {
-  const d = new Date(now), from = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), month = all.filter((r) => r.at >= from), old = new Set(all.filter((r) => r.at < from).map((r) => r.route.id));
-  return [
-    { id: 'outings', have: Math.min(8, month.length), need: 8 },
-    { id: 'loops', have: Math.min(3, new Set(month.map((r) => r.route.id).filter((i) => !old.has(i))).size), need: 3 },
-    { id: 'steady', have: Math.min(4, new Set(month.map((r) => weekKey(r.at))).size), need: 4 },
-  ];
-}

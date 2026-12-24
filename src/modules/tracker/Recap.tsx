@@ -14,6 +14,7 @@ import { useUnder } from '../../design/useUnder';
 import { Sheet } from '../../design/Sheet';
 import type { Feel, Session } from '../../lib/coach';
 import { FeelAsk, Insight } from './Insight';
+import { Wins } from '../progress/Trophies';
 import { ShareCard } from './ShareCard';
 
 export function Recap({ run: r, runs, session, onFeel, fresh, onBack, onAgain, toast }: { run: StoredRun; runs: StoredRun[]; session?: Session; onFeel: (f: Feel) => void; fresh: boolean; onBack: () => void; onAgain: () => void; toast: (s: string) => void }) {
@@ -31,6 +32,7 @@ export function Recap({ run: r, runs, session, onFeel, fresh, onBack, onAgain, t
           <div className="time"><small>{t.recap.time}</small><b>{clock(r.duration)}</b>{r.paused >= 1 && <small>{t.recap.paused(clock(r.paused))}</small>}</div>
         </div>
         {session && <FeelAsk value={session.feel} onPick={onFeel} />}
+        <Wins run={r} runs={runs} fresh={fresh} quiet={session?.feel === 'pain'} />
         <Insight run={r} runs={runs} quiet={session?.feel === 'pain'} />
         <dl className="card perf">
           <div><dt>{t.recap.avgPace}</dt><dd>{paceOf(v)}<i>/{unit}</i></dd></div>
