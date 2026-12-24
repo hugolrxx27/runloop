@@ -69,6 +69,7 @@ describe('IA', () => {
     const kept = ctx({ facts: { goal: '5k', level: 'new' } });
     expect(check({ reply: 'ok', facts: { goal: 'regular', limits: '', age: 34 } }, kept, 'plutôt tranquille et rien à signaler côté santé, j’ai 34 ans')!.facts).toEqual({ limits: '', age: 34 });
     expect(check({ reply: 'ok', facts: { limits: '' } }, kept, 'aucune idée de mon allure')!.facts).toEqual({}); expect(check({ reply: 'ok', facts: { goal: '10k' } }, kept, 'Je veux passer de 5 à 10 km')!.facts).toEqual({ goal: '10k' });
+    expect(check({ reply: 'ok', facts: { paceSecondsPerKm: 0, age: 0 } }, kept, 'aucune idée de mon allure')!.facts).toEqual({ pace: 0 }); expect(check({ reply: 'ok', facts: { age: 0 } }, kept, 'je préfère ne pas le dire')!.facts).toEqual({ age: 0 });
     const early = check({ reply: 'Quels jours ?', action: { type: 'plan' } }, kept)!; expect(early.text).toBe('Quels jours ?'); expect(early.card).toBeUndefined();
     const made = { reply: 'ok', facts: { goal: '5k', level: 'new', longestKm: 5, paceSecondsPerKm: 300, days: [1, 3], maxMinutes: 60, gentleOnly: true, limits: 'genou', age: 30 } };
     expect(check(made, ctx({ facts: { goal: '10k', level: 'some' } }), 'Merci, à bientôt')!.facts).toEqual({});

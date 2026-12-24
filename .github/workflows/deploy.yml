@@ -15,7 +15,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-        env: { VITE_COACH_URL: '${{ vars.COACH_URL }}' }
+        env: { VITE_COACH_URL: '${{ vars.COACH_URL || 'https://runloop.nexora-hweb-5f6.workers.dev/' }}' }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

@@ -178,7 +178,7 @@ function grounded(f: Facts, words: string, known: Facts): Facts {
   if (f.max !== undefined && (said(f.max) || /\d ?h/.test(s) || has(s, 'heure', 'hour'))) out.max = f.max;
   if (f.soft !== undefined && read('soft', words)) out.soft = f.soft;
   if (f.limits !== undefined && (f.limits ? norm(f.limits).split(' ').some((w) => w.length > 3 && s.includes(w)) : (no(s) && s.length < 25) || /(rien|aucun|aucune|pas de|pas d|sans|nothing|no|not any|zero|ras)[^.,;]{0,24}(signal|douleur|bless|probleme|souci|contrainte|gene|sante|report|pain|injur|issue|problem|limit)/.test(s) || /rien a signaler|\bras\b/.test(s))) out.limits = f.limits;
-  if (f.age !== undefined && (f.age ? said(f.age) : dunno(s))) out.age = f.age;
+  if (f.age !== undefined && (f.age ? said(f.age) : dunno(s) && !Object.keys(out).length)) out.age = f.age;
   return out;
 }
 /** The AI only suggests; every value is checked here before the app shows it. */
