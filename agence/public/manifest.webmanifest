@@ -1,0 +1,1 @@
+{"name":"Agence","short_name":"Agence","id":"/","start_url":"/","scope":"/","display":"standalone","orientation":"portrait","lang":"fr","background_color":"#07060b","theme_color":"#07060b","icons":[{"src":"/icone-192.png","sizes":"192x192","type":"image/png"},{"src":"/icone-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agence",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Toute l'agence vit dans un seul Durable Object SQLite : base, file de tâches et réveils.
+  "durable_objects": { "bindings": [{ "name": "AGENCE", "class_name": "Agence" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Agence"] }],
+  "ai": { "binding": "AI" },
+  // Chien de garde : relance le moteur si son réveil interne a été perdu.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "2001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LIMITE_PUBLIC", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "vars": {
+    // Empreinte du code d'accès initial (130 bits aléatoires). Inutile pour retrouver le code ; remplacée dès le renouvellement dans l'app.
+    "CODE_INITIAL_SHA256": "90c2b4fa3957a729846ee4db9a54bda42162fffaf02cdeb525cf6589692d86a2"
+  },
+  "observability": { "enabled": true }
+}
